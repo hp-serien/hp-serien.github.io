@@ -7,7 +7,7 @@ Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (star
 ## Så funkar det
 
 - **Profiler:** kryssa i hela kurser, eller öppna en kurs och kryssa i enskilda moment som labbar, rapport och tenta. Varje moment ger sina egna hp. Markera också tentatillfällen som skippade, kuggade eller klarade. En klarad tenta kryssar i sitt moment.
-- **Skrivskyddad:** besökare kan bara läsa. Tryck **Redigera sidan** längst ner och klistra in GitHub-nyckeln för att ändra.
+- **Skrivskyddad:** besökare kan bara läsa. Öppna https://hp-serien.github.io/#/redigera och klistra in GitHub-nyckeln för att ändra.
 - **Form:** de senaste tre tentorna jämförs med de fem innan. Svåra tentor väger tyngre när man klarar dem och lättare när man kuggar.
 - **Odds:** en enkel modell av hur många kurser man hinner klara per termin fram till exjobbet. Ingen riktig prognos.
 
@@ -16,7 +16,7 @@ Profilerna krypteras i webbläsaren (AES-GCM, nyckel via PBKDF2) innan de sparas
 ## Publicera första gången
 
 1. Skapa en [fine-grained token](https://github.com/settings/personal-access-tokens/new) med **hp-serien** som Resource owner, bara det här repot och **Contents: Read and write**.
-2. Öppna sidan, tryck **Redigera sidan**, klistra in nyckeln, fyll i profilerna och tryck **Publicera**.
+2. Öppna https://hp-serien.github.io/#/redigera, klistra in nyckeln, fyll i profilerna och tryck **Publicera**.
 3. Välj ett långt lösenord för gruppen.
 
 Den krypterade filen är publik och gamla versioner ligger kvar i historiken. Ett lösenordsbyte skyddar därför bara nya versioner.

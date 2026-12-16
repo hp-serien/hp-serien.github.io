@@ -544,8 +544,8 @@ function renderSync() {
     h("button", { class: "primary", onclick: publishDialog }, "Publicera"),
   ].filter(Boolean)));
   const mode = document.getElementById("mode");
-  mode.textContent = canEdit() ? "Sluta redigera" : "Redigera sidan";
-  mode.onclick = canEdit() ? stopEditing : editModeDialog;
+  mode.hidden = !canEdit();
+  mode.onclick = stopEditing;
 }
 
 function render() {
@@ -582,8 +582,15 @@ async function start() {
     const draft = canEdit() && S.loadDraft();
     if (draft) Object.assign(state, { profiles: draft.profiles, base: draft.base, dirty: draft.dirty });
   }
-  addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
-  render();
+  const show = () => {
+    // Besökare ser inget om redigering. Den låses upp på #/redigera.
+    const unlocking = location.hash === "#/redigera";
+    if (unlocking) history.replaceState(null, "", "#/");
+    render();
+    if (unlocking && !canEdit()) editModeDialog();
+  };
+  addEventListener("hashchange", () => { show(); scrollTo(0, 0); });
+  show();
 }
 
 start().catch((e) => app.replaceChildren(h("h1", {}, "Sidan kunde inte laddas"), h("p", {}, e.message)));
