@@ -1,6 +1,6 @@
 // Lagring: krypterad fil i repot, lokalt utkast i webbläsaren, publicering via GitHubs API.
 
-const REPO = "spink67/studiekollen";
+const REPO = "hp-serien/hp-serien.github.io";
 const FILE = "data/profiles.enc.json";
 const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
 const DRAFT = "studiekollen.draft";

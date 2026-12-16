@@ -2,7 +2,7 @@
 
 Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
 
-**Sidan:** https://spink67.github.io/studiekollen/
+**Sidan:** https://hp-serien.github.io/
 
 ## Så funkar det
 
@@ -14,7 +14,7 @@ Profilerna krypteras i webbläsaren (AES-GCM, nyckel via PBKDF2) innan de sparas
 
 ## Publicera första gången
 
-1. Skapa en [fine-grained token](https://github.com/settings/personal-access-tokens/new) för bara det här repot, med **Contents: Read and write**.
+1. Skapa en [fine-grained token](https://github.com/settings/personal-access-tokens/new) med **hp-serien** som Resource owner, bara det här repot och **Contents: Read and write**.
 2. Öppna sidan, fyll i profilerna och tryck **Publicera**.
 3. Välj ett långt lösenord för gruppen och klistra in nyckeln.
 

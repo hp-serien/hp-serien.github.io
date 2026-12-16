@@ -454,7 +454,7 @@ function publishDialog() {
         : "Ändra det här om du vill byta lösenord för alla."),
     field("GitHub-nyckel", token, h("span", {}, "Skapa en ",
       h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener" }, "fine-grained token"),
-      " för bara repot studiekollen med Contents: Read and write.")),
+      " med hp-serien som Resource owner, bara repot hp-serien.github.io och Contents: Read and write.")),
     h("label", { class: "check" }, keep, "Kom ihåg nyckeln i den här webbläsaren"), forceRow,
   ], "Publicera", async () => {
     try {
