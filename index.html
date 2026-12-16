@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>Studiekollen</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">Studiekollen</a>
+    <nav aria-label="Huvudmeny">
+      <a href="#/" data-nav="home">Kompisar</a>
+      <a href="#/tentor" data-nav="tentor">Tentastatistik</a>
+    </nav>
+    <div id="sync" class="sync"></div>
+  </header>
+  <main id="app"><p class="muted">Laddar…</p></main>
+  <footer>
+    <p>Kurser från <a href="https://studieinfo.liu.se/program/6CDDD/5723">LiU Studieinfo</a>, tentastatistik från <a href="https://ysektionen.se/student/tentastatistik/">Y-sektionen</a>. <span id="fetched"></span></p>
+  </footer>
+  <dialog id="dialog"></dialog>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

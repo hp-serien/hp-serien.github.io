@@ -1,0 +1,35 @@
+# Studiekollen
+
+Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
+
+**Sidan:** https://spink67.github.io/studiekollen/
+
+## Så funkar det
+
+- **Profiler:** kryssa i klarade kurser och markera varje tentatillfälle som skippat, kuggat eller klarat.
+- **Form:** de senaste tre tentorna jämförs med de fem innan. Svåra tentor väger tyngre när man klarar dem och lättare när man kuggar.
+- **Odds:** en enkel modell av hur många kurser man hinner klara per termin fram till exjobbet. Ingen riktig prognos.
+
+Profilerna krypteras i webbläsaren (AES-GCM, nyckel via PBKDF2) innan de sparas i `data/profiles.enc.json`. Alla med gruppens lösenord kan läsa dem. Bara den som har en GitHub-nyckel med skrivrätt till repot kan publicera.
+
+## Publicera första gången
+
+1. Skapa en [fine-grained token](https://github.com/settings/personal-access-tokens/new) för bara det här repot, med **Contents: Read and write**.
+2. Öppna sidan, fyll i profilerna och tryck **Publicera**.
+3. Välj ett långt lösenord för gruppen och klistra in nyckeln.
+
+Den krypterade filen är publik och gamla versioner ligger kvar i historiken. Ett lösenordsbyte skyddar därför bara nya versioner.
+
+## Uppdatera kurser och statistik
+
+```
+python scripts/fetch_data.py
+```
+
+Kurserna kommer från [LiU Studieinfo](https://studieinfo.liu.se/program/6CDDD/5723) och statistiken från [Y-sektionen](https://ysektionen.se/student/tentastatistik/). Fler utbildningar läggs till i `PROGRAMS` i skriptet.
+
+## Köra lokalt
+
+```
+python -m http.server 8123
+```

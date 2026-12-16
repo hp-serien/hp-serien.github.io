@@ -1,0 +1,169 @@
+// Ren logik: poäng, form och odds. Inget här rör sidan eller lagringen.
+
+const iso = (y, md) => `${y}-${md}`;
+export const today = () => new Date().toISOString().slice(0, 10);
+export const isAutumn = (t) => t % 2 === 1;
+const yearOf = (start, t) => start + Math.floor(t / 2);
+
+export const termName = (start, t) => `${isAutumn(t) ? "HT" : "VT"} ${yearOf(start, t)}`;
+
+// Tidigaste datum för terminens ordinarie tentor. Omtentor precis före terminen räknas inte.
+export const termStart = (start, t) => iso(yearOf(start, t), isAutumn(t) ? "09-10" : "01-20");
+
+// Datum då en kurs senast borde vara klar om man följer planen.
+export function dueDate(start, t, period) {
+  const y = yearOf(start, t);
+  if (isAutumn(t)) return period < 2 ? iso(y, "11-05") : iso(y + 1, "01-20");
+  return period < 2 ? iso(y, "04-05") : iso(y, "06-15");
+}
+
+export function currentTerm(start, date = today()) {
+  for (let t = 1; t <= 10; t++) if (date <= dueDate(start, t, 2)) return t;
+  return 10;
+}
+
+export const firstTerm = (course) => Math.min(...Object.keys(course.terms).map(Number));
+export const isElective = (course) => course.vof !== "O" && course.vof !== "F";
+
+/** Termin som kursen ligger i för en viss profil. */
+export const termFor = (course, profile) => profile.electives[course.code] ?? firstTerm(course);
+
+export const hpOf = (course) => (course.vof === "F" ? 0 : course.hp);
+
+export const plannedCourses = (program, profile) =>
+  program.courses.filter((c) => !isElective(c) || c.code in profile.electives);
+
+export const gradeCount = (s) => Object.values(s.grades).reduce((a, b) => a + b, 0);
+export const passRate = (s) => {
+  const n = gradeCount(s);
+  return n ? 1 - (s.grades.U ?? 0) / n : null;
+};
+
+export const attemptKey = (code, mod, date) => `${code}|${mod}|${date}`;
+
+export function attempts(program, profile) {
+  const byCode = new Map(program.courses.map((c) => [c.code, c]));
+  return Object.entries(profile.attempts)
+    .map(([key, a]) => {
+      const [code, mod, date] = key.split("|");
+      const course = byCode.get(code);
+      const sitting = course?.exams.find((m) => m.code === mod)?.sittings.find((s) => s.date === date);
+      return { key, code, mod, date, course, rate: sitting ? passRate(sitting) : null, ...a };
+    })
+    .filter((a) => a.course)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+}
+
+/**
+ * Poäng per tenta jämfört med alla som skrev: att klara en svår tenta ger mer
+ * än att klara en lätt, och att kugga en lätt kostar mer än att kugga en svår.
+ */
+export function attemptScore(a) {
+  const p = a.rate ?? 0.6;
+  if (a.result === "pass") return Math.max(0.15, 1 - p);
+  if (a.result === "fail") return -Math.max(0.15, p);
+  return -0.3;
+}
+
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+export const FORMS = {
+  none: { label: "För lite data", icon: "·", text: "Fyll i minst tre tentatillfällen för att se formen." },
+  comeback: { label: "Comeback", icon: "↗", text: "Senaste tentorna går klart bättre än de innan." },
+  falling: { label: "Stupar", icon: "↘", text: "Senaste tentorna går klart sämre än de innan." },
+  flying: { label: "Flyger", icon: "↑", text: "Klarar tentor som många andra kuggar." },
+  stable: { label: "Stabil", icon: "→", text: "Jämna resultat utan större svängningar." },
+  struggling: { label: "Kämpar", icon: "↓", text: "De senaste tentorna har gått tungt." },
+};
+
+export function form(list) {
+  if (list.length < 3) return { key: "none", ...FORMS.none };
+  const scores = list.map(attemptScore);
+  const recent = mean(scores.slice(-3));
+  const before = scores.slice(-8, -3);
+  const trend = before.length >= 2 ? recent - mean(before) : 0;
+  let key = "stable";
+  if (trend >= 0.3 && recent > 0 && mean(before) < 0.1) key = "comeback";
+  else if (trend <= -0.3 && recent < 0) key = "falling";
+  else if (recent >= 0.3) key = "flying";
+  else if (recent < -0.1) key = "struggling";
+  return { key, recent, trend, ...FORMS[key] };
+}
+
+export function progress(program, profile, date = today()) {
+  const start = program.startYear;
+  let earned = 0;
+  let expected = 0;
+  let extra = 0;
+  for (const c of program.courses) {
+    if (!profile.done[c.code]) continue;
+    if (c.vof === "F") extra += c.hp;
+    else earned += c.hp;
+  }
+  const fixed = program.courses.filter((c) => c.vof === "O");
+  for (const c of fixed) {
+    const t = firstTerm(c);
+    if (dueDate(start, t, c.terms[t]) < date) expected += c.hp;
+  }
+  // Termin 7–9 består mest av valbara kurser, så där räknas 30 hp per avslutad termin.
+  for (const t of [7, 8, 9]) {
+    if (dueDate(start, t, 2) >= date) continue;
+    expected += 30 - fixed.filter((c) => firstTerm(c) === t).reduce((s, c) => s + c.hp, 0);
+  }
+  return { earned, expected, extra, total: program.totalHp, diff: earned - expected };
+}
+
+function binomial(n, p) {
+  let dist = [1];
+  for (let i = 0; i < n; i++) {
+    const next = new Array(dist.length + 1).fill(0);
+    dist.forEach((v, k) => { next[k] += v * (1 - p); next[k + 1] += v * p; });
+    dist = next;
+  }
+  return dist;
+}
+
+/**
+ * Chansen att ha alla hp efter tio terminer. Kvarvarande hp delas i bitar om 6 hp.
+ * Varje termin försöker man ta terminens kurser plus högst fyra släpande, och
+ * exjobbet kräver att allt annat är klart. Det är en lekmodell, ingen riktig prognos.
+ */
+export function odds(program, profile, date = today()) {
+  const { earned, expected, total } = progress(program, profile, date);
+  if (earned >= total) return { p: 1, q: 1 };
+  const list = attempts(program, profile);
+  if (!earned) return null;
+  const bonus = { flying: 0.03, comeback: 0.03, falling: -0.05, struggling: -0.04 }[form(list).key] ?? 0;
+  // Egen takt, uppblandad med en gissning på 75 % så att tidiga resultat inte slår för hårt.
+  const pace = (Math.min(earned, expected) + 0.75 * 45) / (expected + 45);
+  const q = Math.min(0.97, Math.max(0.05, pace + bonus));
+  const clear = q + (1 - q) * q * 0.5; // ordinarie tenta, sedan omtenta
+
+  const UNIT = 6;
+  const THESIS = 30;
+  const backlog = Math.round(Math.max(0, expected - earned) / UNIT);
+  let left = Math.max(0, Math.round((total - THESIS - earned) / UNIT) - backlog);
+  const studyTerms = 10 - currentTerm(program.startYear, date);
+  let dist = new Array(backlog + 1).fill(0);
+  dist[backlog] = 1;
+
+  for (let i = 0; i <= studyTerms; i++) {
+    const fresh = i === studyTerms ? left : Math.min(left, Math.round(left / (studyTerms - i)));
+    left -= fresh;
+    const next = [];
+    dist.forEach((v, b) => {
+      if (!v) return;
+      binomial(fresh + Math.min(b, 4), clear).forEach((pk, k) => {
+        const nb = b + fresh - k;
+        next[nb] = (next[nb] ?? 0) + v * pk;
+      });
+    });
+    dist = Array.from(next, (v) => v ?? 0);
+  }
+  const p = (dist[0] ?? 0) * Math.max(0.85, q);
+  return { p: Math.min(0.99, Math.max(0.01, p)), q };
+}
+
+export function emptyProfile(name, program) {
+  return { id: crypto.randomUUID(), name, program, spec: "", done: {}, electives: {}, attempts: {} };
+}
