@@ -114,8 +114,7 @@ function viewHome() {
 
   return [
     h("div", { class: "head" },
-      h("div", {}, h("h1", {}, "Topplistan"),
-        h("p", { class: "muted" }, "Vägen till 300 hp, en ruta per läsår. Strecket visar var planen ligger nu.")),
+      h("h1", {}, "Topplistan"),
       h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än. Det du fyller i sparas i den här webbläsaren tills du trycker Publicera."),
     rows.length
@@ -519,7 +518,7 @@ function render() {
   }
   renderSync();
   document.title = route === "p" && state.profiles.find((x) => x.id === id && !state.locked)?.name
-    ? `${state.profiles.find((x) => x.id === id).name} · Full HP` : "Full HP";
+    ? `${state.profiles.find((x) => x.id === id).name} · HP-serien` : "HP-serien";
   if (focus) app.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
