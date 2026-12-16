@@ -1,12 +1,12 @@
-# Studiekollen
+# Full HP
 
-Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
+Högskolepoäng som hälsomätare. Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
 
 **Sidan:** https://spink67.github.io/studiekollen/
 
 ## Så funkar det
 
-- **Profiler:** kryssa i klarade kurser och markera varje tentatillfälle som skippat, kuggat eller klarat.
+- **Profiler:** kryssa i hela kurser, eller öppna en kurs och kryssa i enskilda moment som labbar, rapport och tenta. Varje moment ger sina egna hp. Markera också tentatillfällen som skippade, kuggade eller klarade. En klarad tenta kryssar i sitt moment.
 - **Form:** de senaste tre tentorna jämförs med de fem innan. Svåra tentor väger tyngre när man klarar dem och lättare när man kuggar.
 - **Odds:** en enkel modell av hur många kurser man hinner klara per termin fram till exjobbet. Ingen riktig prognos.
 
@@ -26,7 +26,7 @@ Den krypterade filen är publik och gamla versioner ligger kvar i historiken. Et
 python scripts/fetch_data.py
 ```
 
-Kurserna kommer från [LiU Studieinfo](https://studieinfo.liu.se/program/6CDDD/5723) och statistiken från [Y-sektionen](https://ysektionen.se/student/tentastatistik/). Fler utbildningar läggs till i `PROGRAMS` i skriptet.
+Kurserna och hp per moment kommer från [LiU Studieinfo](https://studieinfo.liu.se/program/6CDDD/5723) och statistiken från [Y-sektionen](https://ysektionen.se/student/tentastatistik/). Fler utbildningar läggs till i `PROGRAMS` i skriptet.
 
 ## Köra lokalt
 

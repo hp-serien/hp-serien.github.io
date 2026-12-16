@@ -30,6 +30,61 @@ export const termFor = (course, profile) => profile.electives[course.code] ?? fi
 
 export const hpOf = (course) => (course.vof === "F" ? 0 : course.hp);
 
+// Moment som behövs för hela kursen. Ett moment som ersätter andra räknas via dem.
+export const requiredModules = (course) => course.modules.filter((m) => !m.replaces);
+
+/** Koder för de moment som är ikryssade. */
+export const tickedModules = (course, profile) => new Set(profile.parts?.[course.code]
+  ?? (profile.done[course.code] ? requiredModules(course).map((m) => m.code) : []));
+
+/** Ikryssade moment plus de som ett ikryssat moment ersätter. */
+export function coveredModules(course, profile) {
+  const ticked = tickedModules(course, profile);
+  const replaced = course.modules.filter((m) => m.replaces && ticked.has(m.code)).flatMap((m) => m.replaces);
+  return new Set([...ticked, ...replaced]);
+}
+
+/** Klarade hp i en kurs, även när bara vissa moment är klara. */
+export function earnedHp(course, profile) {
+  if (profile.done[course.code]) return course.hp;
+  const covered = coveredModules(course, profile);
+  return requiredModules(course).reduce((s, m) => s + (covered.has(m.code) ? m.hp : 0), 0);
+}
+
+export function setCourse(course, profile, on) {
+  delete profile.parts?.[course.code];
+  if (on) profile.done[course.code] = true;
+  else delete profile.done[course.code];
+}
+
+export function setModule(course, profile, code, on) {
+  const ticked = tickedModules(course, profile);
+  if (on) ticked.add(code);
+  else ticked.delete(code);
+  setCourse(course, profile, false);
+  if (!ticked.size) return;
+  profile.parts ??= {};
+  profile.parts[course.code] = [...ticked];
+  const covered = coveredModules(course, profile);
+  if (requiredModules(course).every((m) => covered.has(m.code))) profile.done[course.code] = true;
+}
+
+/** Sparar ett tentaresultat och låter momentet följa med när tentan klaras eller ångras. */
+export function setAttempt(course, profile, exam, date, value) {
+  const key = attemptKey(course.code, exam.code, date);
+  const before = profile.attempts[key]?.result;
+  if (value) profile.attempts[key] = value;
+  else delete profile.attempts[key];
+  if (!exam.module || before === value?.result) return;
+  if (value?.result === "pass") setModule(course, profile, exam.module, true);
+  else if (before === "pass") {
+    const linked = course.exams.filter((e) => e.module === exam.module).map((e) => `${course.code}|${e.code}|`);
+    const other = Object.entries(profile.attempts)
+      .some(([k, a]) => a.result === "pass" && linked.some((l) => k.startsWith(l)));
+    if (!other) setModule(course, profile, exam.module, false);
+  }
+}
+
 export const plannedCourses = (program, profile) =>
   program.courses.filter((c) => !isElective(c) || c.code in profile.electives);
 
@@ -96,9 +151,9 @@ export function progress(program, profile, date = today()) {
   let expected = 0;
   let extra = 0;
   for (const c of program.courses) {
-    if (!profile.done[c.code]) continue;
-    if (c.vof === "F") extra += c.hp;
-    else earned += c.hp;
+    const hp = earnedHp(c, profile);
+    if (c.vof === "F") extra += hp;
+    else earned += hp;
   }
   const fixed = program.courses.filter((c) => c.vof === "O");
   for (const c of fixed) {
@@ -165,5 +220,5 @@ export function odds(program, profile, date = today()) {
 }
 
 export function emptyProfile(name, program) {
-  return { id: crypto.randomUUID(), name, program, spec: "", done: {}, electives: {}, attempts: {} };
+  return { id: crypto.randomUUID(), name, program, spec: "", done: {}, parts: {}, electives: {}, attempts: {} };
 }

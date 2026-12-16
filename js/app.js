@@ -23,6 +23,36 @@ function h(tag, props = {}, ...children) {
   el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
   return el;
 }
+/** Pixelfigur som alltid blir densamma för samma profil. */
+function avatar(id) {
+  let seed = 2166136261;
+  for (const ch of id) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const next = () => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return (seed >>> 0) / 2 ** 32;
+  };
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 9 9");
+  svg.setAttribute("class", `avatar av-${Math.floor(next() * 6)}`);
+  svg.setAttribute("aria-hidden", "true");
+  const pixel = (x, y, cls) => {
+    const r = document.createElementNS(NS, "rect");
+    for (const [k, v] of Object.entries({ x, y, width: 1.02, height: 1.02, class: cls })) r.setAttribute(k, v);
+    svg.append(r);
+  };
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < 4; x++) {
+      const eye = y === 2 && x === 2;
+      const body = (y > 0 && y < 5 && x > 0) || next() < 0.45;
+      if (!eye && !body) continue;
+      pixel(1 + x, 1 + y, eye ? "eye" : "px");
+      if (x < 3) pixel(7 - x, 1 + y, eye ? "eye" : "px");
+    }
+  }
+  return svg;
+}
+
 const fmt = (n) => n.toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 const pct = (p) => `${Math.round(p * 100)} %`;
 const programOf = (p) => programs.get(p.program);
@@ -33,6 +63,21 @@ function changed() {
   render();
 }
 
+const toast = document.getElementById("toast");
+
+/** Gör en ändring i en kurs och visar hur många hp den gav. */
+function score(p, c, change) {
+  const before = M.earnedHp(c, p);
+  const wasDone = p.done[c.code];
+  change();
+  changed();
+  const diff = M.earnedHp(c, p) - before;
+  if (!diff) return;
+  toast.replaceChildren(h("div", { class: diff > 0 ? "pop" : "pop loss" },
+    h("b", {}, `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))} hp`),
+    h("span", {}, p.done[c.code] && !wasDone ? `${c.name} klar!` : c.name)));
+}
+
 // ---------- Delar ----------
 
 function formBadge(f) {
@@ -41,10 +86,12 @@ function formBadge(f) {
 
 function progressBar(pr) {
   const label = `${fmt(pr.earned)} av ${pr.total} hp, enligt plan ${fmt(pr.expected)} hp`;
+  const part = (hp) => `${Math.min(100, (hp / pr.total) * 100)}%`;
   const mark = h("span", { class: "plan-mark" });
-  mark.style.left = `${(pr.expected / pr.total) * 100}%`;
+  mark.style.left = part(pr.expected);
   return h("span", { class: "bar", role: "img", "aria-label": label, title: label },
-    h("span", { class: "fill", width: `${Math.min(100, (pr.earned / pr.total) * 100)}%` }), mark);
+    h("span", { class: "behind", width: part(pr.expected) }),
+    h("span", { class: "fill", width: part(pr.earned) }), mark);
 }
 
 function diffText(pr) {
@@ -88,18 +135,20 @@ function viewHome() {
 
   return [
     h("div", { class: "head" },
-      h("h1", {}, "Kompisar"),
-      h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
+      h("div", {}, h("h1", {}, "Topplistan"),
+        h("p", { class: "muted" }, "Gult är klarade hp. Rött är det man ligger efter planen.")),
+      h("button", { class: "primary", onclick: newProfileDialog }, "Ny spelare")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än. Det du fyller i sparas i den här webbläsaren tills du trycker Publicera."),
     rows.length
       ? h("ol", { class: "people" }, rows.map(({ p, program, list, pr, f, o }, i) =>
         h("li", {}, h("a", { href: `#/p/${p.id}` },
           h("span", { class: "rank" }, String(i + 1)),
+          avatar(p.id),
           h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, program.name)),
-          h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` hp · ${diffText(pr).toLowerCase()}`), progressBar(pr)),
+          h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` av ${pr.total} hp`, h("small", {}, diffText(pr))), progressBar(pr)),
           h("span", { class: "state" }, formBadge(f), dots(list)),
           h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))))))
-      : h("p", { class: "empty" }, "Inga profiler än. Skapa den första med Ny profil."),
+      : h("p", { class: "empty" }, "Inga spelare än. Lägg till den första med Ny spelare."),
   ];
 }
 
@@ -136,15 +185,16 @@ function viewProfile(id) {
   const decimal = (x) => x.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return [
-    h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Kompisar")),
+    h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")),
     h("div", { class: "head" },
+      avatar(p.id),
       h("div", {}, h("h1", {}, p.name),
         h("p", { class: "muted" }, `${program.name} · började ${program.startYear} · termin ${now}`)),
       h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
     h("section", { class: "summary", "aria-label": "Sammanfattning" },
       h("div", {}, h("h2", {}, "Poäng"),
         h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr),
-        h("p", {}, `${diffText(pr)}. Strecket visar var planen ligger nu, ${fmt(pr.expected)} hp.`,
+        h("p", {}, `${diffText(pr)}. Planen ligger på ${fmt(pr.expected)} hp nu.`,
           pr.extra ? ` Dessutom ${fmt(pr.extra)} hp frivilligt.` : "")),
       h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(list),
         h("p", {}, f.text, written ? ` Klarat ${passed} av ${written} skrivna tentor.` : "")),
@@ -159,48 +209,78 @@ function termSection(program, p, t, now) {
   const courses = M.plannedCourses(program, p).filter((c) => M.termFor(c, p) === t)
     .sort((a, b) => a.terms[t] - b.terms[t] || a.code.localeCompare(b.code));
   const total = courses.reduce((s, c) => s + M.hpOf(c), 0);
-  const done = courses.filter((c) => p.done[c.code]).reduce((s, c) => s + M.hpOf(c), 0);
+  const done = courses.filter((c) => c.vof !== "F").reduce((s, c) => s + M.earnedHp(c, p), 0);
   const electives = program.courses.some((c) => M.isElective(c) && t in c.terms);
-  return h("section", { class: "term" },
+  return h("section", { class: total && done >= total ? "term cleared" : "term" },
     h("div", { class: "term-head" },
       h("h2", {}, `Termin ${t} `, h("small", {}, M.termName(program.startYear, t), t === now ? " · nu" : "")),
       h("span", { class: "muted" }, `${fmt(done)} av ${fmt(total)} hp`)),
-    courses.length ? h("ul", { class: "courses" }, courses.map((c) => courseRow(program, p, c, t))) : null,
+    courses.length ? h("ul", { class: "courses" }, courses.map((c) => courseRow(program, p, c))) : null,
     electives && h("button", { class: "quiet", onclick: () => electiveDialog(program, p, t) }, "Lägg till valbar kurs"));
 }
 
-function courseRow(program, p, c, t) {
+function courseRow(program, p, c) {
   const id = `${p.id}-${c.code}`;
-  const isOpen = open.has(id);
+  const done = !!p.done[c.code];
+  const earned = M.earnedHp(c, p);
   const mine = M.attempts(program, p).filter((a) => a.code === c.code);
-  const hasExams = c.exams.length > 0;
-  return h("li", { class: p.done[c.code] ? "done" : "" },
+  const canOpen = c.modules.length > 1 || c.exams.length > 0 || M.isElective(c);
+  const isOpen = canOpen && open.has(id);
+  const text = [c.name, h("small", {}, c.code, c.vof === "F" ? " · frivillig" : "")];
+  return h("li", { class: done ? "done" : earned ? "partial" : "" },
     h("div", { class: "course" },
-      h("label", {},
-        h("input", {
-          type: "checkbox", checked: !!p.done[c.code], "data-focus": `done-${c.code}`,
-          onchange: (e) => { if (e.target.checked) p.done[c.code] = true; else delete p.done[c.code]; changed(); },
-        }),
-        h("span", { class: "name" }, c.name, h("small", {}, c.code, c.vof === "F" ? " · frivillig" : ""))),
-      dots(mine),
-      h("span", { class: "hp-cell" }, `${fmt(c.hp)} hp`),
-      hasExams
+      h("input", {
+        type: "checkbox", id: `c-${c.code}`, checked: done, indeterminate: !done && earned > 0,
+        "aria-label": `Hela ${c.name} klar`, title: "Hela kursen klar", "data-focus": `done-${c.code}`,
+        onchange: (e) => score(p, c, () => M.setCourse(c, p, e.target.checked)),
+      }),
+      canOpen
         ? h("button", {
-          class: "quiet", "aria-expanded": String(isOpen), "data-focus": `exams-${c.code}`,
-          "aria-label": `Tentor i ${c.name}`,
+          class: "name", "aria-expanded": String(isOpen), "data-focus": `open-${c.code}`,
           onclick: () => { if (isOpen) open.delete(id); else open.add(id); render(); },
-        }, isOpen ? "Dölj" : "Tentor")
-        : h("span", { class: "no-exam" }, "Ingen tenta")),
-    isOpen && h("div", { class: "exams" }, legend(), c.exams.map((m) => examModule(program, p, c, m, t)),
-      M.isElective(c) && removeElective(p, c)),
-    !hasExams && M.isElective(c) && removeElective(p, c));
+        }, text)
+        : h("label", { class: "name", for: `c-${c.code}` }, text),
+      dots(mine),
+      courseBar(c, p),
+      h("span", { class: "hp-cell" }, done || !earned ? `${fmt(c.hp)} hp` : `${fmt(earned)} av ${fmt(c.hp)} hp`)),
+    isOpen && h("div", { class: "inside" },
+      moduleList(p, c),
+      c.exams.length > 0 && [h("div", { class: "exam-head" }, h("h3", {}, "Tentor"), legend()),
+        c.exams.map((m) => examModule(program, p, c, m, M.termFor(c, p)))],
+      M.isElective(c) && removeElective(p, c)));
+}
+
+/** En ruta per moment, lika bred som momentets andel av kursens hp. */
+function courseBar(c, p) {
+  const covered = M.coveredModules(c, p);
+  return h("span", { class: "course-bar", "aria-hidden": "true" }, M.requiredModules(c).map((m) => {
+    const el = h("i", { class: covered.has(m.code) ? "on" : "", title: `${m.name}, ${fmt(m.hp)} hp` });
+    el.style.flexGrow = m.hp;
+    return el;
+  }));
+}
+
+function moduleList(p, c) {
+  const ticked = M.tickedModules(c, p);
+  const covered = M.coveredModules(c, p);
+  return h("ul", { class: "modules" }, c.modules.map((m) => {
+    const by = !ticked.has(m.code) && covered.has(m.code) && c.modules.find((x) => x.replaces?.includes(m.code));
+    const note = by ? ` · ersatt av ${by.code}` : m.replaces ? ` · ersätter ${m.replaces.join(" och ")}` : "";
+    return h("li", {}, h("label", {},
+      h("input", {
+        type: "checkbox", checked: covered.has(m.code), disabled: !!by, "data-focus": `mod-${c.code}-${m.code}`,
+        onchange: (e) => score(p, c, () => M.setModule(c, p, m.code, e.target.checked)),
+      }),
+      h("span", {}, m.name, h("small", {}, m.code, note)),
+      h("b", {}, `${fmt(m.hp)} hp`)));
+  }));
 }
 
 const removeElective = (p, c) => h("button", {
   class: "quiet danger",
   onclick: () => {
+    M.setCourse(c, p, false);
     delete p.electives[c.code];
-    delete p.done[c.code];
     for (const k of Object.keys(p.attempts)) if (k.startsWith(`${c.code}|`)) delete p.attempts[k];
     changed();
   },
@@ -218,7 +298,7 @@ function examModule(program, p, c, m, t) {
   const rows = [...known, ...manual].sort((a, b) => a.date.localeCompare(b.date));
   const dateInput = h("input", { type: "date", max: M.today(), "aria-label": "Datum för annat tillfälle" });
   return h("div", { class: "module" },
-    h("h3", {}, m.name, " ", h("small", {}, m.code)),
+    h("h4", {}, m.name, " ", h("small", {}, m.code)),
     rows.length
       ? h("ul", {}, rows.map((s) => sittingRow(p, c, m, s)))
       : h("p", { class: "muted" }, "Inga tillfällen med resultat än sedan kursen började."),
@@ -227,8 +307,8 @@ function examModule(program, p, c, m, t) {
         class: "quiet",
         onclick: () => {
           if (!dateInput.value || dateInput.value > M.today()) { dateInput.focus(); return; }
-          p.attempts[M.attemptKey(c.code, m.code, dateInput.value)] ??= { result: "pass" };
-          changed();
+          if (M.attemptKey(c.code, m.code, dateInput.value) in p.attempts) return;
+          score(p, c, () => M.setAttempt(c, p, m, dateInput.value, { result: "pass" }));
         },
       }, "Lägg till annat datum")));
 }
@@ -237,7 +317,7 @@ function sittingRow(p, c, m, s) {
   const key = M.attemptKey(c.code, m.code, s.date);
   const a = p.attempts[key];
   const n = M.gradeCount(s);
-  const set = (value) => { if (value) p.attempts[key] = value; else delete p.attempts[key]; changed(); };
+  const set = (value) => score(p, c, () => M.setAttempt(c, p, m, s.date, value));
   const graded = m.sittings.some((x) => x.grades["3"] || x.grades["4"] || x.grades["5"]);
   return h("li", { class: "sitting" },
     h("time", { datetime: s.date }, s.date),
@@ -319,7 +399,7 @@ const field = (label, input, hint) => h("label", { class: "field" }, label, inpu
 function newProfileDialog() {
   const name = h("input", { required: true, maxlength: "40", autocomplete: "off" });
   const program = h("select", {}, [...programs.values()].map((p) => h("option", { value: p.id }, `${p.name}, start ${p.startYear}`)));
-  showDialog("Ny profil", [field("Namn", name), field("Utbildning", program)], "Skapa", () => {
+  showDialog("Ny spelare", [field("Namn", name), field("Utbildning", program)], "Skapa", () => {
     if (!name.value.trim()) throw new Error("Skriv ett namn.");
     const p = M.emptyProfile(name.value.trim(), program.value);
     state.profiles.push(p);
@@ -347,7 +427,7 @@ function editProfileDialog(p) {
   const fill = h("button", {
     type: "button",
     onclick: () => {
-      for (const c of program.courses) if (c.vof === "O" && M.firstTerm(c) < now) p.done[c.code] = true;
+      for (const c of program.courses) if (c.vof === "O" && M.firstTerm(c) < now) M.setCourse(c, p, true);
       dialog.close();
       changed();
     },
@@ -462,6 +542,8 @@ function render() {
     else a.removeAttribute("aria-current");
   }
   renderSync();
+  document.title = route === "p" && state.profiles.find((x) => x.id === id && !state.locked)?.name
+    ? `${state.profiles.find((x) => x.id === id).name} · Full HP` : "Full HP";
   if (focus) app.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -485,8 +567,14 @@ async function start() {
     if (draft) Object.assign(state, { profiles: draft.profiles, base: draft.base, dirty: draft.dirty });
     else Object.assign(state, { profiles: [M.emptyProfile("spink67", index[0].id)], dirty: true });
   }
-  addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
-  render();
+  // Mätarna fylls bara när man byter vy, inte vid varje kryss.
+  const enter = () => {
+    render();
+    app.classList.add("enter");
+    setTimeout(() => app.classList.remove("enter"), 900);
+  };
+  addEventListener("hashchange", () => { enter(); scrollTo(0, 0); });
+  enter();
 }
 
 start().catch((e) => app.replaceChildren(h("h1", {}, "Sidan kunde inte laddas"), h("p", {}, e.message)));

@@ -1,4 +1,4 @@
-"""Hämtar programplan (studieinfo.liu.se) och tentastatistik (ysektionen.se).
+"""Hämtar programplan och kursmoment (studieinfo.liu.se) och tentastatistik (ysektionen.se).
 
 Kör från repots rot:  python scripts/fetch_data.py
 Lägg till fler utbildningar i PROGRAMS. Bara standardbiblioteket används.
@@ -7,6 +7,7 @@ import html
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
@@ -17,17 +18,29 @@ PROGRAMS = [
 ]
 DATA = Path(__file__).resolve().parent.parent / "data"
 PLAN_URL = "https://studieinfo.liu.se/program/"
+COURSE_URL = "https://studieinfo.liu.se/kurs/"
 STATS_URL = "https://ysektionen.se/student/tentastatistik/exam_stats/?course_code={}&newer_than={}"
 
 EXAM_PREFIXES = ("TEN", "DAT", "DIT")
 # Moment som i praktiken är tentor trots att de heter något annat.
 EXTRA_EXAMS = {("TSTE24", "UPG1"), ("TSEA82", "LAB3")}
+# Moment som ersätter andra moment i samma kurs.
+REPLACES = {("TATB04", "TEN3"): ["TEN1", "TEN2"]}
+# Tentor som bytt kod och inte kan paras ihop med ett moment automatiskt.
+EXAM_MODULE = {("TATB04", "DIT1"): "TEN1"}
 
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "studiekollen-data-script"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
+    for attempt in range(8):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or attempt == 7:
+                raise
+            wait = e.headers.get("Retry-After", "")
+            time.sleep(min(int(wait), 300) if wait.isdigit() else 30)
 
 
 def text(fragment):
@@ -63,6 +76,52 @@ def parse_plan(page):
     return list(courses.values()), specs
 
 
+def parse_modules(page):
+    """Examinationsmomenten i kursplanen: kod, namn och hp."""
+    table = re.search(r"<th>Kod</th>.*?</table>", page, re.S)
+    modules = []
+    for row in re.findall(r"<tr>(.*?)</tr>", table[0] if table else "", re.S):
+        cells = [text(c) for c in re.findall(r"<td>(.*?)</td>", row, re.S)]
+        if len(cells) < 3:
+            continue
+        hp = re.search(r"[\d.,]+", cells[2])
+        if hp and float(hp[0].replace(",", ".")):  # frivilliga moment ger inga hp
+            modules.append({"code": cells[0], "name": cells[1], "hp": float(hp[0].replace(",", "."))})
+    return modules
+
+
+def course_modules(course, start_year):
+    """Moment ur kursplanen för terminen då årskullen läser kursen, annars den senaste."""
+    term = min(course["terms"])
+    semester = f"{'ht' if term % 2 else 'vt'}-{start_year + term // 2}"
+    for path in (f"{course['code']}/{semester}", course["code"]):
+        try:
+            modules = parse_modules(get(COURSE_URL + path))
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            continue
+        if modules:
+            for m in modules:
+                if (course["code"], m["code"]) in REPLACES:
+                    m["replaces"] = REPLACES[course["code"], m["code"]]
+            return sorted(modules, key=lambda m: "replaces" in m)
+    return []
+
+
+def link_exams(course):
+    """Kopplar varje tenta till momentet den ger hp för, även om koden har bytts."""
+    codes = [m["code"] for m in course["modules"]]
+    exam_codes = [c for c in codes if c.startswith(EXAM_PREFIXES)]
+    for exam in course["exams"]:
+        if exam["code"] in codes:
+            exam["module"] = exam["code"]
+        elif (course["code"], exam["code"]) in EXAM_MODULE:
+            exam["module"] = EXAM_MODULE[course["code"], exam["code"]]
+        elif len(exam_codes) == 1:
+            exam["module"] = exam_codes[0]
+
+
 def exam_stats(code, since):
     raw = json.loads(get(STATS_URL.format(code, since)))
     modules = []
@@ -93,7 +152,9 @@ def main():
     for pid, path, name, year, total in PROGRAMS:
         courses, specs = parse_plan(get(PLAN_URL + path))
         for n, c in enumerate(courses, 1):
+            c["modules"] = course_modules(c, year)
             c["exams"] = exam_stats(c["code"], year)
+            link_exams(c)
             print(f"{n}/{len(courses)} {c['code']}: {sum(len(m['sittings']) for m in c['exams'])} tillfällen")
             time.sleep(0.4)
         out = {"id": pid, "name": name, "startYear": year, "totalHp": total,
