@@ -5,7 +5,10 @@ const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
 const programs = new Map();
 const open = new Set(); // utfällda kurser
-const state = { profiles: [], base: null, dirty: false, locked: false, stale: false, file: null, password: "" };
+const state = { profiles: [], base: null, dirty: false, locked: false, stale: false, file: null, password: "", token: S.savedToken() };
+
+// Utan nyckel går sidan bara att läsa. Det verkliga skyddet är att GitHub kräver nyckeln för att publicera.
+const canEdit = () => !!state.token;
 
 // ---------- Små hjälpare ----------
 
@@ -28,6 +31,7 @@ const pct = (p) => `${Math.round(p * 100)} %`;
 const programOf = (p) => programs.get(p.program);
 
 function changed() {
+  if (!canEdit()) return;
   state.dirty = true;
   S.saveDraft({ profiles: state.profiles, base: state.base, dirty: true });
   render();
@@ -78,6 +82,13 @@ function diffText(pr) {
   return pr.diff > 0 ? `${fmt(pr.diff)} hp före planen` : `${fmt(-pr.diff)} hp efter planen`;
 }
 
+/** Kryssruta i redigeringsläget, annars bara en markering. */
+function tick(props, partial = false) {
+  if (canEdit()) return h("input", { type: "checkbox", indeterminate: partial, ...props });
+  const [cls, sign, text] = props.checked ? ["on", "✓", "klar"] : partial ? ["part", "–", "delvis klar"] : ["", "", "inte klar"];
+  return h("span", { class: `tick ${cls}`, role: "img", "aria-label": text }, sign);
+}
+
 const RESULTS = { pass: "Klarade", fail: "Kuggade", skip: "Skippade" };
 const ORDER = ["U", "3", "4", "5", "G", "VG"];
 
@@ -115,8 +126,8 @@ function viewHome() {
   return [
     h("div", { class: "head" },
       h("h1", {}, "Topplistan"),
-      h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
-    !state.file && h("p", { class: "note" }, "Inget är publicerat än. Det du fyller i sparas i den här webbläsaren tills du trycker Publicera."),
+      canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
+    !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
     rows.length
       ? h("ol", { class: "people" }, rows.map(({ p, program, list, pr, f, o }, i) =>
         h("li", {}, h("a", { href: `#/p/${p.id}` },
@@ -125,7 +136,7 @@ function viewHome() {
           h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` av ${pr.total} hp`, h("small", {}, diffText(pr))), progressBar(pr)),
           h("span", { class: "state" }, formBadge(f), dots(list)),
           h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))))))
-      : h("p", { class: "empty" }, "Inga profiler än. Lägg till den första med Ny profil."),
+      : h("p", { class: "empty" }, "Inga profiler än."),
   ];
 }
 
@@ -165,7 +176,7 @@ function viewProfile(id) {
     h("div", { class: "head" },
       h("div", {}, h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")), h("h1", {}, p.name),
         h("p", { class: "muted" }, `${program.name} · började ${program.startYear} · termin ${now}`)),
-      h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
+      canEdit() && h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
     h("section", { class: "summary", "aria-label": "Sammanfattning" },
       h("div", {}, h("h2", {}, "Poäng"),
         h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr, true),
@@ -175,7 +186,7 @@ function viewProfile(id) {
         h("p", {}, f.text, written ? ` Klarat ${passed} av ${written} skrivna tentor.` : "")),
       h("div", {}, h("h2", {}, "Klar på fem år"),
         h("p", { class: "big" }, o ? pct(o.p) : "–", o && h("small", {}, ` odds ${decimal(1 / o.p)}`)),
-        h("p", {}, o ? "En lekfull uppskattning från takt, släpande kurser och form." : "Kryssa i några kurser för att få odds."))),
+        h("p", {}, o ? "En lekfull uppskattning från takt, släpande kurser och form." : "Oddsen visas när det finns klarade kurser."))),
     Array.from({ length: 10 }, (_, i) => termSection(program, p, i + 1, now)),
   ];
 }
@@ -191,7 +202,7 @@ function termSection(program, p, t, now) {
       h("h2", {}, `Termin ${t} `, h("small", {}, M.termName(program.startYear, t), t === now ? " · nu" : "")),
       h("span", { class: "muted" }, `${fmt(done)} av ${fmt(total)} hp`)),
     courses.length ? h("ul", { class: "courses" }, courses.map((c) => courseRow(program, p, c))) : null,
-    electives && h("button", { class: "quiet", onclick: () => electiveDialog(program, p, t) }, "Lägg till valbar kurs"));
+    electives && canEdit() && h("button", { class: "quiet", onclick: () => electiveDialog(program, p, t) }, "Lägg till valbar kurs"));
 }
 
 function courseRow(program, p, c) {
@@ -204,11 +215,11 @@ function courseRow(program, p, c) {
   const text = [c.name, h("small", {}, c.code, c.vof === "F" ? " · frivillig" : "")];
   return h("li", { class: done ? "done" : earned ? "partial" : "" },
     h("div", { class: "course" },
-      h("input", {
-        type: "checkbox", id: `c-${c.code}`, checked: done, indeterminate: !done && earned > 0,
+      tick({
+        id: `c-${c.code}`, checked: done,
         "aria-label": `Hela ${c.name} klar`, title: "Hela kursen klar", "data-focus": `done-${c.code}`,
         onchange: (e) => score(p, c, () => M.setCourse(c, p, e.target.checked)),
-      }),
+      }, !done && earned > 0),
       canOpen
         ? h("button", {
           class: "name", "aria-expanded": String(isOpen), "data-focus": `open-${c.code}`,
@@ -222,7 +233,7 @@ function courseRow(program, p, c) {
       moduleList(p, c),
       c.exams.length > 0 && [h("div", { class: "exam-head" }, h("h3", {}, "Tentor"), legend()),
         c.exams.map((m) => examModule(program, p, c, m, M.termFor(c, p)))],
-      M.isElective(c) && removeElective(p, c)));
+      M.isElective(c) && canEdit() && removeElective(p, c)));
 }
 
 /** En ruta per moment, lika bred som momentets andel av kursens hp. */
@@ -242,8 +253,8 @@ function moduleList(p, c) {
     const by = !ticked.has(m.code) && covered.has(m.code) && c.modules.find((x) => x.replaces?.includes(m.code));
     const note = by ? ` · ersatt av ${by.code}` : m.replaces ? ` · ersätter ${m.replaces.join(" och ")}` : "";
     return h("li", {}, h("label", {},
-      h("input", {
-        type: "checkbox", checked: covered.has(m.code), disabled: !!by, "data-focus": `mod-${c.code}-${m.code}`,
+      tick({
+        checked: covered.has(m.code), disabled: !!by, "data-focus": `mod-${c.code}-${m.code}`,
         onchange: (e) => score(p, c, () => M.setModule(c, p, m.code, e.target.checked)),
       }),
       h("span", {}, m.name, h("small", {}, m.code, note)),
@@ -277,7 +288,7 @@ function examModule(program, p, c, m, t) {
     rows.length
       ? h("ul", {}, rows.map((s) => sittingRow(p, c, m, s)))
       : h("p", { class: "muted" }, "Inga tillfällen med resultat än sedan kursen började."),
-    h("div", { class: "add-date" }, dateInput,
+    canEdit() && h("div", { class: "add-date" }, dateInput,
       h("button", {
         class: "quiet",
         onclick: () => {
@@ -298,7 +309,8 @@ function sittingRow(p, c, m, s) {
     h("time", { datetime: s.date }, s.date),
     n ? h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} klarade av ${n}`))
       : h("div", { class: "stat" }, h("small", {}, "Ingen statistik")),
-    h("div", { class: "choice", role: "group", "aria-label": `Resultat ${s.date}` },
+    !canEdit() ? a && h("span", { class: `result r-${a.result}` }, RESULTS[a.result], a.grade ? ` med ${a.grade}` : "")
+      : h("div", { class: "choice", role: "group", "aria-label": `Resultat ${s.date}` },
       ["skip", "fail", "pass"].map((r) => h("button", {
         class: `c-${r}`, "aria-pressed": String(a?.result === r), "data-focus": `${key}-${r}`,
         onclick: () => set(a?.result === r ? null : { result: r }),
@@ -440,10 +452,36 @@ function electiveDialog(program, p, t) {
   });
 }
 
+function editModeDialog() {
+  const token = h("input", { type: "password", required: true, autocomplete: "off" });
+  const keep = h("input", { type: "checkbox", checked: true });
+  showDialog("Redigera sidan", [
+    h("p", {}, "Bara den som har en GitHub-nyckel med skrivrätt kan ändra profilerna."),
+    field("GitHub-nyckel", token),
+    h("label", { class: "check" }, keep, "Kom ihåg nyckeln i den här webbläsaren"),
+  ], "Lås upp", async () => {
+    const value = token.value.trim();
+    await S.checkToken(value);
+    S.rememberToken(value, keep.checked);
+    state.token = value;
+    if (state.file && !state.locked) await unlock(state.password); // tar med ett sparat utkast
+    render();
+  });
+}
+
+function stopEditing() {
+  const question = state.dirty
+    ? "Du har ändringar som inte är publicerade. De ligger kvar i webbläsaren, men syns först när du redigerar igen. Sluta redigera?"
+    : "Sluta redigera och glöm nyckeln i den här webbläsaren?";
+  if (!confirm(question)) return;
+  S.rememberToken("", false);
+  location.reload();
+}
+
 function publishDialog() {
   const first = !state.file;
   const pw = h("input", { type: "password", required: true, minlength: "12", autocomplete: "new-password", value: state.password });
-  const token = h("input", { type: "password", required: true, autocomplete: "off", value: S.savedToken() });
+  const token = h("input", { type: "password", required: true, autocomplete: "off", value: state.token });
   const keep = h("input", { type: "checkbox", checked: !!S.savedToken() });
   const force = h("input", { type: "checkbox" });
   const forceRow = h("label", { class: "check", hidden: true }, force, "Skriv över den nyare versionen med min");
@@ -464,7 +502,7 @@ function publishDialog() {
       });
       S.rememberToken(token.value.trim(), keep.checked);
       S.rememberPassword(pw.value);
-      Object.assign(state, { base: saved.updatedAt, dirty: false, stale: false, password: pw.value, file: state.file ?? {} });
+      Object.assign(state, { base: saved.updatedAt, dirty: false, stale: false, password: pw.value, token: token.value.trim(), file: state.file ?? {} });
       S.saveDraft({ profiles: state.profiles, base: state.base, dirty: false });
       render();
     } catch (e) {
@@ -484,7 +522,7 @@ async function unlock(password) {
   const draft = S.loadDraft();
   // Ett utkast vinner om det bygger på en publicerad version och har egna ändringar,
   // eller om Pages inte hunnit visa det senast publicerade.
-  const useDraft = draft?.base && (draft.dirty || draft.base > data.updatedAt);
+  const useDraft = canEdit() && draft?.base && (draft.dirty || draft.base > data.updatedAt);
   state.stale = !!useDraft && draft.base < data.updatedAt;
   Object.assign(state, useDraft
     ? { profiles: draft.profiles, base: draft.base, dirty: draft.dirty }
@@ -493,7 +531,7 @@ async function unlock(password) {
 }
 
 function renderSync() {
-  document.getElementById("sync").replaceChildren(...(state.locked || !state.dirty ? [] : [
+  document.getElementById("sync").replaceChildren(...(state.locked || !state.dirty || !canEdit() ? [] : [
     h("span", { class: "muted" }, state.stale ? "Du ser ditt utkast, en nyare version finns" : "Opublicerade ändringar"),
     state.base && h("button", {
       class: "quiet",
@@ -505,6 +543,9 @@ function renderSync() {
     }, state.stale ? "Visa den nya" : "Ångra"),
     h("button", { class: "primary", onclick: publishDialog }, "Publicera"),
   ].filter(Boolean)));
+  const mode = document.getElementById("mode");
+  mode.textContent = canEdit() ? "Sluta redigera" : "Redigera sidan";
+  mode.onclick = canEdit() ? stopEditing : editModeDialog;
 }
 
 function render() {
@@ -538,9 +579,8 @@ async function start() {
     const saved = S.savedPassword();
     if (saved) await unlock(saved);
   } else {
-    const draft = S.loadDraft();
+    const draft = canEdit() && S.loadDraft();
     if (draft) Object.assign(state, { profiles: draft.profiles, base: draft.base, dirty: draft.dirty });
-    else Object.assign(state, { profiles: [M.emptyProfile("spink67", index[0].id)], dirty: true });
   }
   addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
   render();

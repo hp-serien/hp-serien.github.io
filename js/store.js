@@ -58,6 +58,16 @@ export function rememberToken(token, keep) {
   else localStorage.removeItem(TOKEN);
 }
 
+/** Kastar ett fel om nyckeln inte hör till ett konto med skrivrätt till repot. */
+export async function checkToken(token) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store",
+  });
+  if (r.status === 401) throw new Error("GitHub godkände inte nyckeln. Den kan vara felskriven eller ha gått ut.");
+  if (!r.ok) throw new Error(`GitHub svarade ${r.status}.`);
+  if (!(await r.json()).permissions?.push) throw new Error("Nyckeln hör till ett konto som inte får ändra sidan.");
+}
+
 /**
  * Publicerar profilerna. Stannar om en annan version har publicerats sedan
  * utkastet skapades, om inte force är satt.
