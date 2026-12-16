@@ -134,7 +134,7 @@ function viewHome() {
           h("span", { class: "rank" }, String(i + 1)),
           h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, program.name)),
           h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` av ${pr.total} hp`, h("small", {}, diffText(pr))), progressBar(pr)),
-          h("span", { class: "state" }, formBadge(f), dots(list)),
+          h("span", { class: "state" }, formBadge(f), dots(M.written(list))),
           h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))))))
       : h("p", { class: "empty" }, "Inga profiler än."),
   ];
@@ -170,7 +170,7 @@ function viewProfile(id) {
   const o = M.odds(program, p);
   const now = M.currentTerm(program.startYear);
   const passed = list.filter((a) => a.result === "pass").length;
-  const written = list.filter((a) => a.result !== "skip").length;
+  const written = M.written(list).length;
   const decimal = (x) => x.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return [
@@ -183,7 +183,7 @@ function viewProfile(id) {
         h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr, true),
         h("p", {}, `${diffText(pr)}. ${fmt(Math.max(0, pr.total - pr.earned))} hp kvar till examen.`,
           pr.extra ? ` Dessutom ${fmt(pr.extra)} hp frivilligt.` : "")),
-      h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(list),
+      h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(M.written(list)),
         h("p", {}, f.text, written ? ` Klarat ${passed} av ${written} skrivna tentor.` : "")),
       h("div", {}, h("h2", {}, "Klar på fem år"),
         h("p", { class: "big" }, o ? pct(o.p) : "–", o && h("small", {}, ` odds ${decimal(1 / o.p)}`)),

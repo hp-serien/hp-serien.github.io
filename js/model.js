@@ -116,8 +116,7 @@ export function attempts(program, profile) {
 export function attemptScore(a) {
   const p = a.rate ?? 0.6;
   if (a.result === "pass") return Math.max(0.15, 1 - p);
-  if (a.result === "fail") return -Math.max(0.15, p);
-  return -0.3;
+  return -Math.max(0.15, p);
 }
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -131,9 +130,12 @@ export const FORMS = {
   struggling: { label: "Kämpar", icon: "↓", text: "De senaste tentorna har gått tungt." },
 };
 
+/** Tentor man faktiskt skrev. Skippade räknas inte i formen. */
+export const written = (list) => list.filter((a) => a.result !== "skip");
+
 export function form(list) {
-  if (list.length < 3) return { key: "none", ...FORMS.none };
-  const scores = list.map(attemptScore);
+  const scores = written(list).map(attemptScore);
+  if (scores.length < 3) return { key: "none", ...FORMS.none };
   const recent = mean(scores.slice(-3));
   const before = scores.slice(-8, -3);
   const trend = before.length >= 2 ? recent - mean(before) : 0;
