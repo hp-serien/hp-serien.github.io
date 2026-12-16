@@ -183,7 +183,7 @@ dialog input[type=search] { margin: 14px 0 8px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .actions .danger { margin-right: auto; }
 
-#mode { margin-left: -8px; }
+footer button { margin: 4px 8px 0 -8px; }
 .tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 3px; font-size: 13px; font-weight: 700; line-height: 1; }
 .tick.on { background: var(--liu); border-color: var(--liu); color: var(--on-liu); }
 .tick.part { border-color: var(--liu); }

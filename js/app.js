@@ -142,7 +142,8 @@ function viewHome() {
 
 function viewLocked() {
   const input = h("input", { type: "password", id: "pw", autocomplete: "current-password", required: true });
-  const error = h("p", { class: "error", role: "alert" });
+  const error = h("p", { class: "error", role: "alert" },
+    state.badInvite ? "Inloggningslänken fungerar inte. Be om en ny eller skriv lösenordet." : "");
   return h("form", {
     class: "lock",
     onsubmit: async (e) => {
@@ -452,6 +453,51 @@ function electiveDialog(program, p, t) {
   });
 }
 
+// ---------- Inloggningslänk ----------
+
+const SITE = "https://hp-serien.github.io/";
+
+/** Lösenordet ligger efter #, en del av adressen som webbläsaren aldrig skickar till servern. */
+function inviteLink(password) {
+  const bytes = String.fromCharCode(...new TextEncoder().encode(password));
+  return `${SITE}#/in/${btoa(bytes).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")}`;
+}
+
+/** Läser lösenordet ur en inloggningslänk och tar bort det ur adressfältet. */
+function takeInvite() {
+  if (!location.hash.startsWith("#/in/")) return null;
+  const code = location.hash.slice(5);
+  history.replaceState(null, "", "#/");
+  try {
+    const bytes = atob(code.replaceAll("-", "+").replaceAll("_", "/"));
+    return new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+  } catch {
+    return "";
+  }
+}
+
+async function useInvite(password) {
+  if (password === null || !state.locked) return;
+  if (await unlock(password)) S.rememberPassword(password);
+  else state.badInvite = true;
+}
+
+function inviteDialog() {
+  const link = h("input", { type: "text", readonly: true, value: inviteLink(state.password), onfocus: (e) => e.target.select() });
+  showDialog("Inloggningslänk", [
+    h("p", {}, "Den som öppnar länken kommer in utan att skriva lösenordet. Dela den bara med gruppen."),
+    field("Länk", link),
+  ], "Kopiera länken", async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+    } catch {
+      link.focus();
+      throw new Error("Webbläsaren lät inte sidan kopiera. Länken är markerad, så tryck Ctrl+C.");
+    }
+    toast.replaceChildren(h("div", { class: "pop" }, "Länken är kopierad"));
+  });
+}
+
 function editModeDialog() {
   const token = h("input", { type: "password", required: true, autocomplete: "off" });
   const keep = h("input", { type: "checkbox", checked: true });
@@ -546,6 +592,9 @@ function renderSync() {
   const mode = document.getElementById("mode");
   mode.hidden = !canEdit();
   mode.onclick = stopEditing;
+  const invite = document.getElementById("invite");
+  invite.hidden = !canEdit() || state.locked || !state.password;
+  invite.onclick = inviteDialog;
 }
 
 function render() {
@@ -564,6 +613,7 @@ function render() {
 }
 
 async function start() {
+  const invite = takeInvite();
   const get = async (url) => {
     const r = await fetch(url, { cache: "no-cache" });
     if (!r.ok) throw new Error(`Kunde inte hämta ${url} (${r.status}).`);
@@ -578,18 +628,20 @@ async function start() {
     state.locked = true;
     const saved = S.savedPassword();
     if (saved) await unlock(saved);
+    await useInvite(invite);
   } else {
     const draft = canEdit() && S.loadDraft();
     if (draft) Object.assign(state, { profiles: draft.profiles, base: draft.base, dirty: draft.dirty });
   }
-  const show = () => {
+  const show = async () => {
+    await useInvite(takeInvite());
     // Besökare ser inget om redigering. Den låses upp på #/redigera.
     const unlocking = location.hash === "#/redigera";
     if (unlocking) history.replaceState(null, "", "#/");
     render();
     if (unlocking && !canEdit()) editModeDialog();
   };
-  addEventListener("hashchange", () => { show(); scrollTo(0, 0); });
+  addEventListener("hashchange", async () => { await show(); scrollTo(0, 0); });
   show();
 }
 

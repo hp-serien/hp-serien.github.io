@@ -8,6 +8,7 @@ Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (star
 
 - **Profiler:** kryssa i hela kurser, eller öppna en kurs och kryssa i enskilda moment som labbar, rapport och tenta. Varje moment ger sina egna hp. Markera också tentatillfällen som skippade, kuggade eller klarade. En klarad tenta kryssar i sitt moment.
 - **Skrivskyddad:** besökare kan bara läsa. Öppna https://hp-serien.github.io/#/redigera och klistra in GitHub-nyckeln för att ändra.
+- **Inloggningslänk:** i redigeringsläget finns knappen **Inloggningslänk** längst ner. Länken innehåller lösenordet, så dela den bara med gruppen. Byter du lösenord slutar gamla länkar fungera.
 - **Form:** de senaste tre tentorna jämförs med de fem innan. Svåra tentor väger tyngre när man klarar dem och lättare när man kuggar.
 - **Odds:** en enkel modell av hur många kurser man hinner klara per termin fram till exjobbet. Ingen riktig prognos.
 
