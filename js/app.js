@@ -23,36 +23,6 @@ function h(tag, props = {}, ...children) {
   el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
   return el;
 }
-/** Pixelfigur som alltid blir densamma för samma profil. */
-function avatar(id) {
-  let seed = 2166136261;
-  for (const ch of id) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const next = () => {
-    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-    return (seed >>> 0) / 2 ** 32;
-  };
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 9 9");
-  svg.setAttribute("class", `avatar av-${Math.floor(next() * 6)}`);
-  svg.setAttribute("aria-hidden", "true");
-  const pixel = (x, y, cls) => {
-    const r = document.createElementNS(NS, "rect");
-    for (const [k, v] of Object.entries({ x, y, width: 1.02, height: 1.02, class: cls })) r.setAttribute(k, v);
-    svg.append(r);
-  };
-  for (let y = 0; y < 7; y++) {
-    for (let x = 0; x < 4; x++) {
-      const eye = y === 2 && x === 2;
-      const body = (y > 0 && y < 5 && x > 0) || next() < 0.45;
-      if (!eye && !body) continue;
-      pixel(1 + x, 1 + y, eye ? "eye" : "px");
-      if (x < 3) pixel(7 - x, 1 + y, eye ? "eye" : "px");
-    }
-  }
-  return svg;
-}
-
 const fmt = (n) => n.toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 const pct = (p) => `${Math.round(p * 100)} %`;
 const programOf = (p) => programs.get(p.program);
@@ -73,7 +43,7 @@ function score(p, c, change) {
   changed();
   const diff = M.earnedHp(c, p) - before;
   if (!diff) return;
-  toast.replaceChildren(h("div", { class: diff > 0 ? "pop" : "pop loss" },
+  toast.replaceChildren(h("div", { class: "pop" },
     h("b", {}, `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))} hp`),
     h("span", {}, p.done[c.code] && !wasDone ? `${c.name} klar!` : c.name)));
 }
@@ -90,7 +60,6 @@ function progressBar(pr) {
   const mark = h("span", { class: "plan-mark" });
   mark.style.left = part(pr.expected);
   return h("span", { class: "bar", role: "img", "aria-label": label, title: label },
-    h("span", { class: "behind", width: part(pr.expected) }),
     h("span", { class: "fill", width: part(pr.earned) }), mark);
 }
 
@@ -136,19 +105,18 @@ function viewHome() {
   return [
     h("div", { class: "head" },
       h("div", {}, h("h1", {}, "Topplistan"),
-        h("p", { class: "muted" }, "Gult är klarade hp. Rött är det man ligger efter planen.")),
-      h("button", { class: "primary", onclick: newProfileDialog }, "Ny spelare")),
+        h("p", { class: "muted" }, "Vägen till 300 hp. Strecket visar var man borde vara enligt planen.")),
+      h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än. Det du fyller i sparas i den här webbläsaren tills du trycker Publicera."),
     rows.length
       ? h("ol", { class: "people" }, rows.map(({ p, program, list, pr, f, o }, i) =>
         h("li", {}, h("a", { href: `#/p/${p.id}` },
           h("span", { class: "rank" }, String(i + 1)),
-          avatar(p.id),
           h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, program.name)),
           h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` av ${pr.total} hp`, h("small", {}, diffText(pr))), progressBar(pr)),
           h("span", { class: "state" }, formBadge(f), dots(list)),
           h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))))))
-      : h("p", { class: "empty" }, "Inga spelare än. Lägg till den första med Ny spelare."),
+      : h("p", { class: "empty" }, "Inga profiler än. Lägg till den första med Ny profil."),
   ];
 }
 
@@ -185,10 +153,8 @@ function viewProfile(id) {
   const decimal = (x) => x.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return [
-    h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")),
     h("div", { class: "head" },
-      avatar(p.id),
-      h("div", {}, h("h1", {}, p.name),
+      h("div", {}, h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")), h("h1", {}, p.name),
         h("p", { class: "muted" }, `${program.name} · började ${program.startYear} · termin ${now}`)),
       h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
     h("section", { class: "summary", "aria-label": "Sammanfattning" },
@@ -399,7 +365,7 @@ const field = (label, input, hint) => h("label", { class: "field" }, label, inpu
 function newProfileDialog() {
   const name = h("input", { required: true, maxlength: "40", autocomplete: "off" });
   const program = h("select", {}, [...programs.values()].map((p) => h("option", { value: p.id }, `${p.name}, start ${p.startYear}`)));
-  showDialog("Ny spelare", [field("Namn", name), field("Utbildning", program)], "Skapa", () => {
+  showDialog("Ny profil", [field("Namn", name), field("Utbildning", program)], "Skapa", () => {
     if (!name.value.trim()) throw new Error("Skriv ett namn.");
     const p = M.emptyProfile(name.value.trim(), program.value);
     state.profiles.push(p);
@@ -567,14 +533,8 @@ async function start() {
     if (draft) Object.assign(state, { profiles: draft.profiles, base: draft.base, dirty: draft.dirty });
     else Object.assign(state, { profiles: [M.emptyProfile("spink67", index[0].id)], dirty: true });
   }
-  // Mätarna fylls bara när man byter vy, inte vid varje kryss.
-  const enter = () => {
-    render();
-    app.classList.add("enter");
-    setTimeout(() => app.classList.remove("enter"), 900);
-  };
-  addEventListener("hashchange", () => { enter(); scrollTo(0, 0); });
-  enter();
+  addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+  render();
 }
 
 start().catch((e) => app.replaceChildren(h("h1", {}, "Sidan kunde inte laddas"), h("p", {}, e.message)));

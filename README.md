@@ -1,6 +1,6 @@
 # Full HP
 
-Högskolepoäng som hälsomätare. Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
+Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (start HT 2024): hp, tentaform och lekfulla odds på att bli klar på fem år.
 
 **Sidan:** https://spink67.github.io/studiekollen/
 
