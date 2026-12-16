@@ -54,13 +54,23 @@ function formBadge(f) {
   return h("span", { class: `badge form-${f.key}`, title: f.text }, h("span", { "aria-hidden": "true" }, f.icon), ` ${f.label}`);
 }
 
-function progressBar(pr) {
+/** Mätare med en ruta per läsår. Den ljusa delen är det som saknas fram till planen. */
+function progressBar(pr, big = false) {
   const label = `${fmt(pr.earned)} av ${pr.total} hp, enligt plan ${fmt(pr.expected)} hp`;
-  const part = (hp) => `${Math.min(100, (hp / pr.total) * 100)}%`;
+  const share = (hp) => Math.min(100, (hp / pr.total) * 100);
+  const at = share(pr.expected);
   const mark = h("span", { class: "plan-mark" });
-  mark.style.left = part(pr.expected);
-  return h("span", { class: "bar", role: "img", "aria-label": label, title: label },
-    h("span", { class: "fill", width: part(pr.earned) }), mark);
+  mark.style.left = `${at}%`;
+  const bar = h("span", { class: "bar", role: "img", "aria-label": label, title: label },
+    h("span", { class: "gap", width: `${at}%` }),
+    h("span", { class: "fill", width: `${share(pr.earned)}%` }), mark);
+  if (!big) return bar;
+  const plan = h("span", { class: "plan-label" }, `Planen ${fmt(pr.expected)} hp`);
+  plan.style.left = `${at}%`;
+  plan.style.transform = `translateX(-${at}%)`;
+  return h("div", { class: "meter" }, h("div", { class: "plan-row", "aria-hidden": "true" }, plan), bar,
+    h("div", { class: "years", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map((y) =>
+      h("span", {}, `År ${y}`, h("small", {}, `${fmt((pr.total / 5) * y)} hp`)))));
 }
 
 function diffText(pr) {
@@ -105,7 +115,7 @@ function viewHome() {
   return [
     h("div", { class: "head" },
       h("div", {}, h("h1", {}, "Topplistan"),
-        h("p", { class: "muted" }, "Vägen till 300 hp. Strecket visar var man borde vara enligt planen.")),
+        h("p", { class: "muted" }, "Vägen till 300 hp, en ruta per läsår. Strecket visar var planen ligger nu.")),
       h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än. Det du fyller i sparas i den här webbläsaren tills du trycker Publicera."),
     rows.length
@@ -159,8 +169,8 @@ function viewProfile(id) {
       h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
     h("section", { class: "summary", "aria-label": "Sammanfattning" },
       h("div", {}, h("h2", {}, "Poäng"),
-        h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr),
-        h("p", {}, `${diffText(pr)}. Planen ligger på ${fmt(pr.expected)} hp nu.`,
+        h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr, true),
+        h("p", {}, `${diffText(pr)}. ${fmt(Math.max(0, pr.total - pr.earned))} hp kvar till examen.`,
           pr.extra ? ` Dessutom ${fmt(pr.extra)} hp frivilligt.` : "")),
       h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(list),
         h("p", {}, f.text, written ? ` Klarat ${passed} av ${written} skrivna tentor.` : "")),

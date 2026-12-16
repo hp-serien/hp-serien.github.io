@@ -10,6 +10,7 @@
   --line: light-dark(#dce1e4, #2e363a);
   --accent: light-dark(#006a86, #5fd4f2);
   --soft: light-dark(#e0f5fb, #123440);
+  --gap: light-dark(#a9e6f6, #17566a);
   --good: light-dark(#006a86, #5fd4f2);
   --bad: light-dark(#b3261e, #ff9c92);
   --bad-soft: light-dark(#fcebe9, #45201d);
@@ -19,6 +20,8 @@
   --g-5: light-dark(#00586f, #a8ebfb);
   font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -54,6 +57,7 @@ nav a { color: var(--muted); text-decoration: none; padding: 4px 0; border-botto
 nav a:hover, nav a[aria-current] { color: var(--ink); }
 nav a[aria-current] { border-color: var(--liu); }
 .sync { margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: .9rem; }
+.theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-color: transparent; }
 footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size: .85rem; color: var(--muted); }
 
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-block: 44px 32px; margin-bottom: 32px; background: var(--liu); color: var(--on-liu); box-shadow: 0 0 0 100vmax var(--liu); clip-path: inset(0 -100vmax); }
@@ -80,9 +84,18 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .hp b { font-size: 1.1rem; }
 .hp small { margin-left: auto; }
 
-.bar { display: block; position: relative; height: 10px; background: var(--line); margin: 8px 0; }
-.fill { display: block; height: 100%; background: var(--liu); }
-.plan-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.bar { display: block; position: relative; height: 16px; background: var(--line); margin: 10px 0 6px; }
+.bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 3px), var(--bg) calc(20% - 3px) 20%); }
+.fill, .gap { position: absolute; inset: 0 auto 0 0; }
+.fill { background: var(--liu); }
+.gap { background: var(--gap); }
+.plan-mark { position: absolute; z-index: 1; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--ink); }
+.meter { margin: 8px 0 14px; }
+.meter .bar { height: 36px; margin: 0; }
+.plan-row { position: relative; height: 30px; }
+.plan-label { position: absolute; white-space: nowrap; font-size: .9rem; font-weight: 600; }
+.years { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 10px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.years span { display: flex; flex-direction: column; line-height: 1.35; }
 
 .badge { display: inline-block; white-space: nowrap; font-size: .88rem; font-weight: 600; letter-spacing: 0; padding: 2px 10px; border-radius: 4px; background: var(--soft); color: var(--good); }
 .form-none { background: none; padding-left: 0; color: var(--muted); font-weight: 400; }
@@ -94,7 +107,8 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .dot-fail { background: var(--bad); color: light-dark(#fff, #2c120a); }
 .dot-skip { border: 1.5px solid var(--muted); color: var(--muted); }
 
-.summary { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 24px 48px; padding-bottom: 8px; margin-bottom: 48px; }
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; padding-bottom: 8px; margin-bottom: 48px; }
+.summary > div:first-child { grid-column: 1 / -1; }
 
 .summary h2 { font-size: .9rem; color: var(--muted); font-weight: 500; }
 .summary p { font-size: .9rem; }
@@ -187,5 +201,7 @@ dialog input[type=search] { margin: 14px 0 8px; }
   .sitting { grid-template-columns: 92px 1fr; gap: 6px 12px; }
   .sitting .choice { grid-column: 1 / -1; }
   .choice button { padding: 8px 12px; }
-  .sync { margin-left: 0; }
+  .sync { margin-left: 0; flex: 1; }
+  .top { gap: 8px 16px; }
+  nav { gap: 14px; }
 }
