@@ -1,5 +1,6 @@
 import * as M from "./model.js";
 import * as S from "./store.js";
+import { refreshIfOld } from "./fresh.js";
 
 const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
@@ -613,6 +614,7 @@ function render() {
 }
 
 async function start() {
+  if (await refreshIfOld()) return;
   const invite = takeInvite();
   const get = async (url) => {
     const r = await fetch(url, { cache: "no-cache" });
