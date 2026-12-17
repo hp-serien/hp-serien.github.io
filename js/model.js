@@ -224,18 +224,3 @@ export function odds(program, profile, date = today()) {
 export function emptyProfile(name, program) {
   return { id: crypto.randomUUID(), name, program, spec: "", done: {}, parts: {}, electives: {}, attempts: {} };
 }
-
-/**
- * Samlade hp efter varje termin fram till upTo, räknat på den termin kursen ligger i.
- * Ger [0, efter termin 1, efter termin 2, …]. Används till kurvan i topplistan.
- */
-export function hpByTerm(program, profile, upTo) {
-  const per = new Array(upTo + 1).fill(0);
-  for (const c of program.courses) {
-    if (c.vof === "F") continue;
-    const hp = earnedHp(c, profile);
-    if (hp) per[Math.min(upTo, Math.max(1, termFor(c, profile)))] += hp;
-  }
-  for (let t = 1; t <= upTo; t++) per[t] += per[t - 1];
-  return per;
-}
