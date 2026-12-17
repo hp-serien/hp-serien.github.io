@@ -1,6 +1,6 @@
 # HP Leaderboard design
 
-HP Leaderboard (the repo is still called HP-serien) is a league for a group of friends. The home page reads like a game leaderboard: a centered title naming the term (HT 2026) with a countdown, a row of tabs, the top three on a gold, silver and bronze podium, then everyone in one boxed table with their points. Two more tabs show predictions and fun facts as cards with one big number each. The site is calm and light: ink on paper, thin lines, LiU cyan for progress and actions. Medal colors appear only on the podium. Decoration stays on the podium: metallic steps and metal medals. Everything else is flat, and nothing glows.
+HP Leaderboard (the repo is still called HP-serien) is a league for a group of friends. The home page reads like a game leaderboard: a centered title, HP Leaderboard (the header logo says HP-serien, so the name is not repeated), with the term and a countdown under it, a row of tabs, the top three on a gold, silver and bronze podium, then everyone in one boxed table with their points. Two more tabs show predictions and fun facts as cards with one big number each. The site is calm and light: ink on paper, thin lines, LiU cyan for progress and actions. Medal colors appear only on the podium. Decoration stays on the podium: metallic steps and metal medals, a soft light from above behind the title and podium, and a soft shadow where the podium meets the floor. Everything else is flat, and nothing glows.
 
 All values live as CSS variables in `css/style.css`. Use the names, never raw values.
 
@@ -45,14 +45,14 @@ Sentence case everywhere: no uppercase labels and no wide letter spacing. Weight
 
 ## Shape and depth
 
-Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group and podium step tops; 12px on the table box; circles for avatars, medals and the theme button. Bars are square. Shadows only on medals (a small neutral shadow) and dialogs. Focus ring: 2px `--accent` outline, 2px offset.
+Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group and podium step tops; 12px on the table box; circles for avatars, medals and the theme button. Bars are square. Shadows only on medals (a small neutral shadow), under the podium and on dialogs. Focus ring: 2px `--accent` outline, 2px offset.
 
 ## Components
 
 - **Header**: on the page background, logo left, tabs with a cyan underline for the active one, theme button right.
-- **Home head**: centered. the term name (`HT 2026`) as the title, since the header already carries the name; under it the term number, number of people and the days until the term ends (the last exam date of the term from `dueDate`); then the tabs, and Ny profil beside them in edit mode.
+- **Home head**: centered. HP Leaderboard as the title; under it the term number and name (`Termin 5 av 10, HT 2026`), number of people and the days until the term ends (the last exam date of the term from `dueDate`); then the tabs, and Ny profil beside them in edit mode.
 - **Tabs**: Global, Predictions and Fun facts in a segmented control. A marker slides under the chosen tab (`placeIndicator()` in `js/app.js`).
-- **Podium**: three metallic steps, first in the middle and tallest (210/156/116px, phone 150/110/80px), the medal name in small caps on each. Above each step: a round medal with the place, the name, hp out of the plan so far (`120 / 128 hp`) and odds. The whole place links to the profile. With fewer than three people only those steps show.
+- **Podium**: three metallic steps, first in the middle and tallest (224/164/120px, phone 156/112/84px), with no text on them. Each step goes from the light `-hi` tone at the top to a darker base, with a thin light top edge, so it reads as a block. Above each step: a round medal with the place, the name, hp out of the plan so far (`120 / 128 hp`) and odds. The whole place links to the profile. With fewer than three people only those steps show.
 - **Table** (everyone): one box on `--surface` with a header row (#, Namn, Poäng av N hp), hairlines between rows and a cyan-tinted hover. Each row: rank, avatar with initials (medal color for the top three), name, and hp out of what the plan says you should have by now (`progress().expected`), not out of the 300 hp for the degree.
 - **Fact card** (`.fact`): surface card with the table's border and radius. A big number in `--display` and `--ink`, a small sentence-case label in `--muted`, one or two sentences, and a link to the person when the fact is about someone. Three in a row on Predictions, an auto-filling grid on Fun facts, one column on phones.
 - **Predictions**: three fact cards (first to graduate, biggest climber or furthest from graduating, highest pace), then the table sorted by predicted hp at the end of the term. The rank cell shows the move from today's place in `--good` or `--bad`; under the name sits the pace in hp per term with a trend arrow and the form. The model is `predict()` in `js/model.js`.
@@ -66,6 +66,7 @@ Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group a
 Plays when a page is opened (`#app.animate`), not on every edit:
 
 - The title, subtitle and tabs fade up when the page opens, not on tab switches (`#app.arrive`).
+- The light behind the title turns on at the same time: it fades in and spreads down from the top over 1.4s.
 - Switching tabs: the marker slides to the new tab, and the new content slides 12px in from the side of the tab you moved toward.
 - Podium steps grow from the floor, bronze, silver, then gold, 150ms apart; names and numbers fade up after each step.
 - hp numbers count up from 0 (`countUp()` in `js/app.js`).

@@ -125,8 +125,6 @@ function initials(name) {
   return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0][0]).toUpperCase();
 }
 
-const MEDALS = ["Guld", "Silver", "Brons"];
-
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
   return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
@@ -137,7 +135,7 @@ function podium(top) {
           h("strong", {}, p.name),
           h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${fmt(pr.expected)} hp`)),
           h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
-        h("span", { class: "step", "aria-hidden": "true" }, h("span", {}, MEDALS[i]))))));
+        h("span", { class: "step", "aria-hidden": "true" })))));
 }
 
 // ---------- Flikar på startsidan ----------
@@ -300,8 +298,8 @@ function viewHome() {
 
   return [
     h("div", { class: "home-head" },
-      h("h1", {}, M.termName(program.startYear, now)),
-      h("p", { class: "muted" }, `Termin ${now} av 10`,
+      h("h1", {}, "HP Leaderboard"),
+      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
         rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
         " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
       h("div", { class: "controls" }, tabs(),

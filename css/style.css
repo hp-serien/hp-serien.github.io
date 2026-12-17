@@ -36,7 +36,7 @@
 [data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: clip; }
 main, .top, footer { max-width: 1040px; margin: 0 auto; padding-inline: 20px; }
 main { padding-block: 0 72px; min-height: 70vh; }
 
@@ -87,7 +87,10 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .empty { padding: 40px 0; color: var(--muted); }
 
 /* Startsidan: centrerad rubrik med flikar, pallen och hela serien i en tabell som en kurslista. */
-.home-head { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 48px 0; text-align: center; }
+.home-head { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 48px 0; text-align: center; }
+/* Mjukt ljus ovanifrån över rubriken och pallen. Går över hela bredden och tonar ut i bakgrunden. */
+.home-head::before { content: ""; position: absolute; top: 0; left: 50%; z-index: -1; width: 100vw; height: 640px; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse 45% 85% at 50% 0%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 80%); }
 .home-head h1 { font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1; letter-spacing: -.02em; }
 .home-head > p { margin: 0; }
 .countdown { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -104,13 +107,16 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .tabs button:disabled { cursor: not-allowed; opacity: 1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; max-width: 780px; margin: 40px auto 40px; border-bottom: 2px solid var(--line); }
+.podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; max-width: 780px; margin: 40px auto 40px; border-bottom: 2px solid var(--line); }
+/* Mjuk skugga där pallen möter marken. */
+.podium::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: -14px; height: 28px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 20%, rgb(0 0 0 / .28), transparent 70%); filter: blur(4px); }
 .podium.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; }
 .podium.n1 { grid-template-columns: minmax(0, 260px); justify-content: center; }
 .place { --d: 0s; }
-.place-1 { order: 2; --medal: var(--gold); --medal-hi: var(--gold-hi); --h: 210px; --d: .3s; }
-.place-2 { order: 1; --medal: var(--silver); --medal-hi: var(--silver-hi); --h: 156px; --d: .15s; }
-.place-3 { order: 3; --medal: var(--bronze); --medal-hi: var(--bronze-hi); --h: 116px; }
+.place-1 { order: 2; --medal: var(--gold); --medal-hi: var(--gold-hi); --h: 224px; --d: .3s; }
+.place-2 { order: 1; --medal: var(--silver); --medal-hi: var(--silver-hi); --h: 164px; --d: .15s; }
+.place-3 { order: 3; --medal: var(--bronze); --medal-hi: var(--bronze-hi); --h: 120px; }
 .place a { display: flex; flex-direction: column; align-items: center; text-align: center; color: inherit; text-decoration: none; border-radius: 10px 10px 0 0; }
 .who-top { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding: 0 4px 16px; }
 .medal { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; font: 600 1.35rem/1 var(--display); color: #000; background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal) 70%); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .15), 0 4px 12px rgb(0 0 0 / .18); }
@@ -119,8 +125,8 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .place-1 .who-top strong { font-size: 1.7rem; }
 .pts { font: 600 1.5rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
 .pts small { font: 400 .85rem var(--text); color: var(--muted); }
-.step { position: relative; overflow: hidden; display: grid; place-items: start center; width: 100%; height: var(--h); padding-top: 12px; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, var(--medal-hi), var(--medal) 60%); }
-.step span { font: 500 .875rem/1 var(--text); color: rgb(0 0 0 / .66); }
+.step { position: relative; overflow: hidden; display: grid; place-items: start center; width: 100%; height: var(--h); padding-top: 12px; border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, var(--medal-hi), var(--medal) 45%, color-mix(in srgb, var(--medal) 82%, #000) 100%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .35); }
 .place a:hover .step { filter: brightness(1.06); }
 .place a:hover strong { color: var(--accent); }
 
@@ -298,6 +304,9 @@ footer button { margin: 4px 8px 0 -8px; }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 @keyframes grow { from { transform: scaleX(0); } }
 .arrive .home-head > * { animation: enter .4s var(--ease) both; }
+/* Ljuset tänds när sidan öppnas: det tonar in och sprider sig nedåt från toppen medan pallen reser sig. */
+.arrive .home-head::before { transform-origin: top; animation: light-on 1.4s var(--ease) .1s both; }
+@keyframes light-on { from { opacity: 0; transform: translateX(-50%) scaleY(.35); } }
 .animate .step { transform-origin: bottom; animation: rise .6s var(--ease) both; animation-delay: var(--d); }
 .animate .who-top { animation: enter .4s var(--ease) both; animation-delay: calc(var(--d) + .4s); }
 .animate .board { animation: enter .4s var(--ease) both .8s; }
@@ -316,7 +325,7 @@ footer button { margin: 4px 8px 0 -8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pop { animation-duration: .01s; animation-delay: 2s; }
-  .animate *, .arrive * { animation: none !important; }
+  .animate *, .arrive *, .arrive .home-head::before { animation: none !important; }
   .tab-indicator, button { transition: none; }
 }
 
@@ -330,16 +339,15 @@ footer button { margin: 4px 8px 0 -8px; }
   .facts, .facts.three { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
   .tabs button { padding: 6px 12px; }
   .podium { gap: 8px; margin: 32px auto 32px; }
-  .place-1 { --h: 150px; }
-  .place-2 { --h: 110px; }
-  .place-3 { --h: 80px; }
+  .place-1 { --h: 156px; }
+  .place-2 { --h: 112px; }
+  .place-3 { --h: 84px; }
   .medal { width: 38px; height: 38px; font-size: 1.1rem; margin-bottom: 6px; }
   .place-1 .medal { width: 46px; height: 46px; font-size: 1.35rem; }
   .who-top strong, .place-1 .who-top strong { font-size: 1.1rem; }
   .pts { font-size: 1.15rem; }
   .pts small { display: block; font-size: .75rem; }
   .who-top > small { font-size: .75rem; }
-  .step span { font-size: .75rem; }
   .avatar { width: 28px; height: 28px; font-size: .78rem; }
   .summary { grid-template-columns: 1fr; }
   .course { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; }
