@@ -184,7 +184,16 @@ function placeIndicator() {
   set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
   fromIndicator = null;
 }
-addEventListener("resize", () => placeIndicator());
+addEventListener("resize", () => { placeIndicator(); fitBackdrop(); });
+
+/** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
+function fitBackdrop() {
+  const text = app.querySelector(".backdrop");
+  const board = app.querySelector(".board");
+  if (!text || !board) return;
+  text.style.fontSize = "100px";
+  text.style.fontSize = `${(100 * (board.offsetWidth + 48)) / text.offsetWidth}px`;
+}
 
 const ARROWS = { up: "↗", down: "↘", flat: "→" };
 
@@ -259,9 +268,52 @@ function funFacts(rows, program) {
   ];
 }
 
-function standings(rows) {
+/** Ett band med fun facts som rullar i en loop. Innehållet finns två gånger så att loopen inte hackar. */
+function belt(items) {
+  const card = ({ big, title, text }) => h("li", {}, h("span", { class: "belt-big" }, big), h("strong", {}, title), text && h("p", {}, text));
+  return h("div", { class: "belt" }, h("ul", {}, items.map(card), items.map(card)));
+}
+
+/**
+ * Gruppens senaste tentaresultat som ett flöde som glider långsamt nedåt, nyast överst.
+ * Ett rött "U" för kuggat och hp för klarat, med en kommentar när tentan var ovanligt svår eller lätt.
+ */
+function feed(rows) {
+  const day = (d) => new Date(d).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "");
+  const events = rows.flatMap(({ p }) => M.written(M.attempts(programOf(p), p)).map((a) => ({ p, a })))
+    .sort((x, y) => y.a.date.localeCompare(x.a.date)).slice(0, 24);
+  if (!events.length) return null;
+  const item = ({ p, a }) => {
+    const pass = a.result === "pass";
+    const hp = a.course.modules.find((m) => m.code === a.mod)?.hp;
+    const note = a.rate == null ? null
+      : pass && a.rate < 0.4 ? `Bara ${Math.round(a.rate * 100)} % klarade den`
+      : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)} % av alla klarade den` : null;
+    return h("li", {},
+      h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Klar") : "U")),
+      h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " klarade " : " kuggade ", a.course.name),
+      note && h("span", { class: "feed-note" }, note));
+  };
+  return h("div", { class: "side feed" }, h("p", { class: "feed-head" }, "Senaste resultaten"),
+    h("div", { class: "feed-track" }, h("ul", {}, events.map(item), events.map(item))));
+}
+
+/**
+ * Det som fyller ut marginalerna på breda skärmar: fun facts som rullar till vänster, gruppens senaste tentaresultat som glider nedåt till höger.
+ * Allt är dekoration ovanpå sådant som finns på sidan och under flikarna, så det är dolt för skärmläsare.
+ */
+function margins(rows, program) {
+  const fun = facts(program, rows.map((r) => r.p));
+  return h("div", { class: "margins", "aria-hidden": "true" }, fun.length > 0 && belt(fun), feed(rows));
+}
+
+function standings(rows, program) {
   return [
-    podium(rows.slice(0, 3)),
+    margins(rows, program),
+    h("div", { class: "arena" },
+      // Terminens namn stort och svagt bakom pallen.
+      h("span", { class: "backdrop", "aria-hidden": "true" }, M.termName(program.startYear, M.currentTerm(program.startYear))),
+      podium(rows.slice(0, 3))),
     h("section", { class: "board", "aria-label": "Hela serien" },
       h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
         h("span", {}, `Poäng av ${fmt(rows[0].pr.expected)} hp`)),
@@ -293,7 +345,7 @@ function viewHome() {
     .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
   const panel = h("div", { class: `panel${slide ? ` from-${slide}` : ""}` },
     !rows.length ? h("p", { class: "empty" }, "Inga profiler än.")
-      : tab === "predict" ? predictions(rows, program) : tab === "facts" ? funFacts(rows, program) : standings(rows));
+      : tab === "predict" ? predictions(rows, program) : tab === "facts" ? funFacts(rows, program) : standings(rows, program));
   slide = null;
 
   return [
@@ -851,6 +903,7 @@ function render() {
   if (where !== shown) countUp();
   shown = where;
   placeIndicator();
+  fitBackdrop();
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");

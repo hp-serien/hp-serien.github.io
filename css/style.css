@@ -34,6 +34,9 @@
 }
 [data-theme=light] { color-scheme: light; }
 [data-theme=dark] { color-scheme: dark; }
+/* Svaga lager i marginalen behöver mer täckning på ljus bakgrund för att synas lika mycket. */
+[data-theme=light] { --side-o: .85; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --side-o: .85; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: clip; }
@@ -129,6 +132,46 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
   background: linear-gradient(180deg, var(--medal-hi), var(--medal) 45%, color-mix(in srgb, var(--medal) 82%, #000) 100%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .35); }
 .place a:hover .step { filter: brightness(1.06); }
 .place a:hover strong { color: var(--accent); }
+
+/* Bakom pallen står terminens namn stort och svagt, som ett tryck på väggen. */
+.arena { position: relative; isolation: isolate; }
+.backdrop { position: absolute; left: 50%; bottom: 24px; z-index: -1; transform: translateX(-50%); pointer-events: none; user-select: none; white-space: nowrap;
+  font: 600 clamp(6rem, 27vw, 24rem)/.8 var(--display); letter-spacing: -.03em; color: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* Marginalerna på breda skärmar: fun facts som rullar till vänster och terminen i siffror till höger,
+   i samma kortstil och lika svaga, så att pallen och tabellen fortfarande bär sidan. */
+.margins { display: none; }
+@media (min-width: 1360px) {
+  .margins { display: block; }
+  .belt, .side { position: fixed; top: 120px; bottom: 48px; width: min(260px, calc((100vw - 1040px) / 2 - 56px)); opacity: .5; transition: opacity .3s var(--ease); }
+  .belt { left: 28px; overflow: hidden;
+    -webkit-mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
+  .side { right: 28px; display: flex; flex-direction: column; justify-content: center; }
+  .belt:hover, .side:hover { opacity: 1; }
+  .belt:hover ul { animation-play-state: paused; }
+  .belt ul, .side ol { margin: 0; padding: 0; list-style: none; }
+  .belt ul { animation: belt-up 100s linear infinite; }
+  .belt li { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .belt-big { font: 600 1.5rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .belt strong { font: 500 .8rem/1.4 var(--text); color: var(--muted); }
+  .belt p { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Högra marginalen: senaste resultaten glider långsamt nedåt, åt motsatt håll mot bandet och i halva farten. */
+  .feed { display: flex; flex-direction: column; gap: 12px; opacity: var(--side-o, .55); }
+  .feed:hover { opacity: 1; }
+  .feed-head { margin: 0; font: 500 .75rem/1.4 var(--text); color: var(--muted); }
+  .feed-track { flex: 1; min-height: 0; overflow: hidden;
+    -webkit-mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); }
+  .feed ul { margin: 0; padding: 0; list-style: none; animation: belt-up 200s linear infinite reverse; }
+  .feed:hover ul { animation-play-state: paused; }
+  .feed li { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .feed-meta { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .feed-pass { color: var(--good); font-weight: 600; }
+  .feed-fail { color: var(--bad); font-weight: 600; }
+  .feed-text { font-size: .85rem; line-height: 1.4; color: var(--muted); }
+  .feed-text b { font-weight: 600; color: var(--ink); }
+  .feed-note { font-size: .72rem; color: var(--muted); font-style: italic; }
+}
+@keyframes belt-up { to { transform: translateY(-50%); } }
 
 
 
@@ -306,6 +349,8 @@ footer button { margin: 4px 8px 0 -8px; }
 .arrive .home-head > * { animation: enter .4s var(--ease) both; }
 /* Ljuset tänds när sidan öppnas: det tonar in och sprider sig nedåt från toppen medan pallen reser sig. */
 .arrive .home-head::before { transform-origin: top; animation: light-on 1.4s var(--ease) .1s both; }
+.animate .backdrop { animation: backdrop-in 1s var(--ease) .2s both; }
+@keyframes backdrop-in { from { opacity: 0; transform: translateX(-50%) translateY(24px); } }
 @keyframes light-on { from { opacity: 0; transform: translateX(-50%) scaleY(.35); } }
 .animate .step { transform-origin: bottom; animation: rise .6s var(--ease) both; animation-delay: var(--d); }
 .animate .who-top { animation: enter .4s var(--ease) both; animation-delay: calc(var(--d) + .4s); }
@@ -325,7 +370,7 @@ footer button { margin: 4px 8px 0 -8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pop { animation-duration: .01s; animation-delay: 2s; }
-  .animate *, .arrive *, .arrive .home-head::before { animation: none !important; }
+  .animate *, .arrive *, .arrive .home-head::before, .belt ul, .feed ul { animation: none !important; }
   .tab-indicator, button { transition: none; }
 }
 
