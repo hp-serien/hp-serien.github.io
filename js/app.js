@@ -125,7 +125,7 @@ function initials(name) {
   return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0][0]).toUpperCase();
 }
 
-const MEDALS = ["guld", "silver", "brons"];
+const MEDALS = ["Guld", "Silver", "Brons"];
 
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
@@ -235,8 +235,8 @@ function predictions(rows, program) {
         const move = was - next;
         const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
           h("span", { class: "rank" }, String(next),
-            h("small", { class: `move ${move > 0 ? "up" : move < 0 ? "down" : ""}`, title: `Plats ${was} nu` },
-              move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : "–")),
+            move !== 0 && h("small", { class: `move ${move > 0 ? "up" : "down"}`, title: `Plats ${was} nu` },
+              move > 0 ? `▲${move}` : `▼${-move}`)),
           h("span", { class: "who" },
             h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
             h("span", { class: "who-text" }, h("strong", {}, p.name),
@@ -300,8 +300,8 @@ function viewHome() {
 
   return [
     h("div", { class: "home-head" },
-      h("h1", {}, "HP Leaderboard"),
-      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
+      h("h1", {}, M.termName(program.startYear, now)),
+      h("p", { class: "muted" }, `Termin ${now} av 10`,
         rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
         " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
       h("div", { class: "controls" }, tabs(),
