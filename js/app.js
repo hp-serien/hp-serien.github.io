@@ -129,46 +129,90 @@ const MEDALS = ["guld", "silver", "brons"];
 function podium(top) {
   return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
     h("li", { class: `place place-${i + 1}` },
-      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} hp, ${o ? pct(o.p) : "inga odds"} på fem år` },
+      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} av ${fmt(pr.expected)} hp enligt planen, ${o ? pct(o.p) : "inga odds"} på fem år` },
         h("span", { class: "who-top", "aria-hidden": "true" },
           h("span", { class: "medal" }, String(i + 1)),
           h("strong", {}, p.name),
-          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` av ${pr.total} hp`)),
+          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${fmt(pr.expected)} hp`)),
           h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
         h("span", { class: "step", "aria-hidden": "true" }, h("span", {}, MEDALS[i]))))));
 }
 
-/** Flikar som rubriken i en spelets topplista. Bara Global finns än, de andra är platshållare. */
-function tabs() {
-  return h("div", { class: "tabs", role: "group", "aria-label": "Visa" },
-    ["Global", "Clans", "Weekly", "All-time"].map((t, i) => i === 0
-      ? h("button", { type: "button", "aria-pressed": "true" }, t)
-      : h("button", { type: "button", disabled: true, title: "Kommer snart" }, t)));
+// ---------- Flikar på startsidan ----------
+
+const TABS = [
+  { key: "global", label: "Global" },
+  { key: "shame", label: "Shame board" },
+  { key: "weekly", label: "Weekly", soon: true },
+  { key: "alltime", label: "All-time", soon: true },
+];
+let tab = "global";
+let slide = null; // "left" eller "right": åt vilket håll innehållet glider in när man byter flik
+let fromIndicator = null; // markeringens läge före bytet, så att den kan glida till den nya fliken
+
+function setTab(key) {
+  if (key === tab) return;
+  const order = TABS.map((t) => t.key);
+  slide = order.indexOf(key) > order.indexOf(tab) ? "right" : "left";
+  const old = app.querySelector(".tab-indicator");
+  fromIndicator = old && { x: old.style.getPropertyValue("--x"), w: old.style.getPropertyValue("--w") };
+  tab = key;
+  render();
 }
 
-function viewHome() {
-  if (state.locked) return viewLocked();
-  const program = [...programs.values()][0];
-  const now = M.currentTerm(program.startYear);
-  const rows = state.profiles
-    .map((p) => {
-      const program = programOf(p);
-      const list = M.attempts(program, p);
-      return { p, pr: M.progress(program, p), f: M.form(list), o: M.odds(program, p) };
-    })
-    .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
+function tabs() {
+  return h("div", { class: "tabs", role: "group", "aria-label": "Visa", "data-tab": tab },
+    h("span", { class: "tab-indicator", "aria-hidden": "true" }),
+    TABS.map((t) => t.soon
+      ? h("button", { type: "button", disabled: true, title: "Kommer snart" }, t.label)
+      : h("button", {
+        type: "button", "aria-pressed": String(t.key === tab), "data-focus": `tab-${t.key}`, onclick: () => setTab(t.key),
+      }, t.label)));
+}
 
+/** Lägger markeringen under vald flik. Efter ett flikbyte startar den där den var och glider dit. */
+function placeIndicator() {
+  const group = app.querySelector(".tabs");
+  const mark = group?.querySelector(".tab-indicator");
+  const button = group?.querySelector('[aria-pressed="true"]');
+  if (!mark || !button) return;
+  const set = (x, w) => { mark.style.setProperty("--x", x); mark.style.setProperty("--w", w); };
+  group.classList.add("still");
+  if (fromIndicator) set(fromIndicator.x, fromIndicator.w);
+  else set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
+  mark.getBoundingClientRect(); // låser startläget innan övergången slås på
+  group.classList.remove("still");
+  set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
+  fromIndicator = null;
+}
+addEventListener("resize", () => placeIndicator());
+
+const SHAME = 3;
+const NOTES = ["Efterlyst", "Saknas", "Varning"];
+
+/** De som ligger längst efter planen, uppnålade som lappar på en anslagstavla. */
+function shameBoard(rows) {
+  const worst = [...rows].sort((a, b) => a.pr.diff - b.pr.diff || a.p.name.localeCompare(b.p.name, "sv")).slice(0, SHAME);
+  return h("section", { class: "cork", "aria-label": "Shame board" },
+    h("ol", { class: "notes" }, worst.map(({ p, pr, f, o }, i) => {
+      const place = rows.findIndex((r) => r.p === p) + 1;
+      const behind = Math.max(0, -pr.diff);
+      return h("li", { class: "pinned" }, h("a", { href: `#/p/${p.id}` },
+        h("span", { class: "pin", "aria-hidden": "true" }),
+        h("span", { class: "stamp" }, NOTES[i]),
+        h("strong", { class: "note-name" }, p.name),
+        h("span", { class: "note-place" }, `Plats ${place} av ${rows.length}`),
+        h("span", { class: "note-pts" }, h("b", {}, counter(pr.earned)), ` / ${fmt(pr.expected)} hp`),
+        h("span", { class: "note-behind" }, behind >= 0.5 ? `${fmt(behind)} hp efter planen` : "I fas med planen"),
+        h("span", { class: "note-meta" }, f.key === "none" ? "" : `${f.icon} ${f.label} · `, o ? `${pct(o.p)} på fem år` : "Inga odds än")));
+    })),
+    h("p", { class: "cork-note" }, `De ${Math.min(SHAME, rows.length)} som ligger längst efter planen. Plugga ikapp så åker du ner från tavlan.`));
+}
+
+function standings(rows) {
   return [
-    h("div", { class: "home-head" },
-      h("h1", {}, "HP Leaderboard"),
-      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
-        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
-        " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
-      h("div", { class: "controls" }, tabs(),
-        canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"))),
-    !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
-    rows.length ? podium(rows.slice(0, 3)) : h("p", { class: "empty" }, "Inga profiler än."),
-    rows.length > 0 && h("section", { class: "board", "aria-label": "Hela serien" },
+    podium(rows.slice(0, 3)),
+    h("section", { class: "board", "aria-label": "Hela serien" },
       h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
         h("span", {}, `Poäng av ${fmt(rows[0].pr.expected)} hp`)),
       h("ol", { class: "people" }, rows.map(({ p, pr }, i) => {
@@ -183,6 +227,35 @@ function viewHome() {
         li.style.setProperty("--i", i); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
         return li;
       }))),
+  ];
+}
+
+function viewHome() {
+  if (state.locked) return viewLocked();
+  const program = [...programs.values()][0];
+  const now = M.currentTerm(program.startYear);
+  const rows = state.profiles
+    .map((p) => {
+      const program = programOf(p);
+      const list = M.attempts(program, p);
+      return { p, pr: M.progress(program, p), f: M.form(list), o: M.odds(program, p) };
+    })
+    .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
+  const panel = h("div", { class: `panel${slide ? ` from-${slide}` : ""}` },
+    !rows.length ? h("p", { class: "empty" }, "Inga profiler än.")
+      : tab === "shame" ? shameBoard(rows) : standings(rows));
+  slide = null;
+
+  return [
+    h("div", { class: "home-head" },
+      h("h1", {}, "HP Leaderboard"),
+      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
+        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
+        " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
+      h("div", { class: "controls" }, tabs(),
+        canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"))),
+    !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
+    panel,
   ];
 }
 
@@ -644,6 +717,7 @@ function renderSync() {
 }
 
 let shown = null;
+let shownPage = null;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Räknar upp talen med data-count från noll, lite efter att pallen rest sig. */
@@ -670,10 +744,15 @@ function render() {
   const view = route === "tentor" ? viewExams() : route === "p" ? viewProfile(id) : viewHome();
   app.replaceChildren(...[view].flat(Infinity).filter(Boolean));
   // Animationerna spelas när man kommer till en sida, inte vid varje ändring på den.
-  const where = location.hash + (state.locked ? "locked" : "");
+  // Rubriken tonar bara in när man kommer till sidan, innehållet även vid flikbyte.
+  const page = location.hash + (state.locked ? "locked" : "");
+  const where = page + tab;
+  app.classList.toggle("arrive", page !== shownPage);
   app.classList.toggle("animate", where !== shown);
+  shownPage = page;
   if (where !== shown) countUp();
   shown = where;
+  placeIndicator();
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
