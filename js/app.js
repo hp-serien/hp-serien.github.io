@@ -117,35 +117,28 @@ function dots(list) {
 /** Talet räknas upp från noll när sidan visas, se countUp(). */
 const counter = (n) => h("span", { "data-count": String(n) }, fmt(n));
 
-function hero(count) {
-  const program = [...programs.values()][0];
-  const facts = [count != null && `${count} ${count === 1 ? "person" : "personer"} i serien`,
-    `termin ${M.currentTerm(program.startYear)} av 10`].filter(Boolean);
-  return h("section", { class: "hero" },
-    h("div", {},
-      h("p", { class: "kicker" }, facts.join(" · ")),
-      h("h1", {}, "HP-serien"),
-      h("p", { class: "lede" }, "Följ hur det går för kompisarna på datateknik vid LiU: hp, tentaform och odds på att bli klar på fem år.")),
-    canEdit() && !state.locked && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"));
+/** Initialerna i rundeln på pallen: "Anna Berg" blir AB, "Albin" blir A. */
+function initials(name) {
+  const words = name.trim().split(/\s+/);
+  return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0][0]).toUpperCase();
 }
-
-const MEDALS = ["guld", "silver", "brons"];
 
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
   return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
     h("li", { class: `place place-${i + 1}` },
-      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} hp, ${o ? pct(o.p) : "inga odds"} på fem år` },
-        h("span", { class: "who-top", "aria-hidden": "true" },
-          h("span", { class: "medal" }, String(i + 1)),
+      h("a", { href: `#/p/${p.id}` },
+        h("span", { class: "who-top" },
+          h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
           h("strong", {}, p.name),
-          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` av ${pr.total} hp`)),
+          h("span", { class: "pts" }, counter(pr.earned), " hp"),
           h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
-        h("span", { class: "step", "aria-hidden": "true" }, h("span", {}, MEDALS[i]))))));
+        h("span", { class: "step" }, h("span", { class: "visually-hidden" }, "Plats "), String(i + 1))))));
 }
 
 function viewHome() {
-  if (state.locked) return [hero(null), viewLocked()];
+  if (state.locked) return viewLocked();
+  const program = [...programs.values()][0];
   const rows = state.profiles
     .map((p) => {
       const program = programOf(p);
@@ -156,20 +149,21 @@ function viewHome() {
   const rest = rows.slice(3);
 
   return [
-    hero(rows.length),
+    h("div", { class: "home-head" },
+      h("h1", {}, "Topplistan"),
+      h("p", { class: "muted" }, `Termin ${M.currentTerm(program.startYear)} av 10`,
+        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : ""),
+      canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
     rows.length ? podium(rows.slice(0, 3)) : h("p", { class: "empty" }, "Inga profiler än."),
-    rest.length > 0 && h("h2", { class: "rest-title" }, "Resten av serien"),
-    rest.length > 0 && h("ol", { class: "people", start: "4" }, rest.map(({ p, program, list, pr, f, o }, j) => {
-      const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
+    rest.length > 0 && h("ol", { class: "people", start: "4", "aria-label": "Resten av serien" }, rest.map(({ p, f, pr, o }, j) =>
+      h("li", {}, h("a", { href: `#/p/${p.id}` },
         h("span", { class: "rank" }, String(j + 4)),
-        h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, diffText(pr))),
-        h("span", { class: "hp" }, h("span", {}, h("b", {}, counter(pr.earned)), ` av ${pr.total} hp`), progressBar(pr)),
-        h("span", { class: "state" }, formBadge(f), dots(M.written(list))),
-        h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))));
-      li.style.setProperty("--i", j); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
-      return li;
-    })),
+        h("span", { class: "who" }, h("strong", {}, p.name),
+          h("small", {}, f.key === "none" ? "" : h("span", { class: `form-text form-${f.key}`, title: f.text }, `${f.icon} ${f.label}`),
+            f.key === "none" ? "" : " · ", diffText(pr))),
+        h("span", { class: "hp" }, h("span", {}, h("b", {}, counter(pr.earned)), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr)),
+        h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "fem år")))))),
   ];
 }
 
