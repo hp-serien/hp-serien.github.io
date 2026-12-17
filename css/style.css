@@ -23,6 +23,9 @@
   --gold: light-dark(#e2ae2c, #c99a2a);
   --silver: light-dark(#aeb9c2, #8f9ba5);
   --bronze: light-dark(#c47d43, #a96b39);
+  --gold-hi: light-dark(#f8df86, #ebc75c);
+  --silver-hi: light-dark(#e6ebef, #c8d0d6);
+  --bronze-hi: light-dark(#ecbb92, #d39a69);
   --up: light-dark(#0b7a3e, #4ade80);
   --up-soft: light-dark(#e1f4e8, #11301e);
   --r: 6px;
@@ -84,36 +87,39 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .note { border-left: 4px solid var(--liu); padding: 2px 16px; margin-bottom: 28px; }
 .empty { padding: 40px 0; color: var(--muted); }
 
-/* Startsidan: kort rubrikrad, pallen som kort på trappsteg och hela serien i en tabell som en kurslista. */
-.home-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding-block: 32px 0; }
-.home-head h1 { font-size: 1.75rem; line-height: 1.2; }
-.home-head p { margin: 0; }
-.home-head .primary { margin-left: auto; align-self: center; }
+/* Startsidan: centrerad rubrik med flikar, pallen och hela serien i en tabell som en kurslista. */
+.home-head { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-block: 48px 0; text-align: center; }
+.home-head h1 { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+.home-head > p { margin: 0; }
+.countdown { display: inline-block; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, var(--gold) 22%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 16px; margin-top: 14px; }
+.tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.nowrap { white-space: nowrap; }
+.tabs button { white-space: nowrap; border: 0; border-radius: 7px; background: none; padding: 6px 14px; font: 600 .82rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tabs button[aria-pressed=true] { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.tabs button:disabled { cursor: not-allowed; opacity: 1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; margin: 24px 0 32px; }
-.podium.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; margin-inline: auto; }
-.podium.n1 { grid-template-columns: minmax(0, 340px); justify-content: center; }
-.place { display: flex; flex-direction: column; min-width: 0; }
-.place-1 { order: 2; --medal: var(--gold); --stand: 40px; --d: .24s; }
-.place-2 { order: 1; --medal: var(--silver); --stand: 24px; --d: .12s; }
-.place-3 { order: 3; --medal: var(--bronze); --stand: 12px; --d: 0s; }
-.pcard { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 14px; color: inherit; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px 12px 0 0; border-bottom: 0; overflow: hidden; transition: border-color .15s, transform .15s; }
-.pcard::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--medal); }
-.pcard:hover { border-color: var(--medal); transform: translateY(-2px); }
-.pcard-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.medal { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--medal); color: #000; font: 700 .95rem/1 var(--display); }
-.medal-name { font-size: .8rem; font-weight: 600; color: var(--muted); }
-.pcard-top .chg { margin-left: auto; }
-.pname { font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
-.pcard:hover .pname { color: var(--accent); }
-.pts { font: 700 2rem/1.1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.place-1 .pts { font-size: 2.4rem; }
-.pts small { font: 400 .85rem var(--text); color: var(--muted); letter-spacing: 0; }
-.pcard .spark { width: 100%; height: auto; margin-top: 4px; }
-.pfoot { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
-.pfoot b { font: 700 1.1rem var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
-.stand { height: var(--stand); background: var(--medal); border-radius: 0 0 4px 4px; }
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px; max-width: 780px; margin: 40px auto 40px; border-bottom: 2px solid var(--line); }
+.podium.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; }
+.podium.n1 { grid-template-columns: minmax(0, 260px); justify-content: center; }
+.place { --d: 0s; }
+.place-1 { order: 2; --medal: var(--gold); --medal-hi: var(--gold-hi); --h: 210px; --d: .3s; }
+.place-2 { order: 1; --medal: var(--silver); --medal-hi: var(--silver-hi); --h: 156px; --d: .15s; }
+.place-3 { order: 3; --medal: var(--bronze); --medal-hi: var(--bronze-hi); --h: 116px; }
+.place a { display: flex; flex-direction: column; align-items: center; text-align: center; color: inherit; text-decoration: none; border-radius: 10px 10px 0 0; }
+.who-top { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding: 0 4px 16px; }
+.medal { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 10px; border-radius: 50%; font: 700 1.35rem/1 var(--display); color: #000; background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal) 70%); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .15), 0 6px 18px color-mix(in srgb, var(--medal) 45%, transparent); }
+.place-1 .medal { width: 58px; height: 58px; font-size: 1.7rem; }
+.who-top strong { max-width: 100%; font: 700 1.3rem/1.15 var(--display); font-stretch: semi-condensed; overflow-wrap: anywhere; }
+.place-1 .who-top strong { font-size: 1.7rem; }
+.pts { font: 700 1.5rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.pts small { font: 400 .85rem var(--text); color: var(--muted); }
+.step { position: relative; overflow: hidden; display: grid; place-items: start center; width: 100%; height: var(--h); padding-top: 14px; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, var(--medal-hi), var(--medal) 60%); }
+.step span { font: 700 .78rem/1 var(--display); text-transform: uppercase; letter-spacing: .14em; color: rgb(0 0 0 / .62); }
+.step::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; transform: translateX(-130%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); }
+.place a:hover .step { filter: brightness(1.06); }
+.place a:hover strong { color: var(--accent); }
 
 /* Förändring mot planen, som en kurs i en aktielista. */
 .chg { display: inline-flex; align-items: baseline; justify-content: flex-end; padding: 3px 8px; border-radius: 6px; font: 650 .9rem/1.2 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -284,26 +290,29 @@ footer button { margin: 4px 8px 0 -8px; }
 .r-skip { color: var(--muted); }
 
 /* Animationer när man kommer till en sida (#app får klassen animate, se render()). */
-@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
-@keyframes stand { from { transform: scaleY(0); } }
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes shine { to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes glow { 50% { box-shadow: inset 0 -3px 0 rgb(0 0 0 / .15), 0 0 0 8px color-mix(in srgb, var(--gold) 25%, transparent), 0 6px 24px color-mix(in srgb, var(--gold) 60%, transparent); } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pill { from { opacity: 0; transform: scale(.6); } }
 @keyframes grow { from { transform: scaleX(0); } }
-.animate .stand { transform-origin: bottom; animation: stand .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d); }
-.animate .pcard { animation: rise .6s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--d) + .15s); }
-.animate .spark-line { stroke-dasharray: 1; animation: draw 1.1s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(var(--d, 0s) + var(--i, 0) * 50ms + .45s); }
-.animate .spark-area, .animate .spark-dot { animation: fade .5s ease-out both; animation-delay: calc(var(--d, 0s) + var(--i, 0) * 50ms + 1.3s); }
-.animate .pcard .chg { animation: pill .35s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--d) + .7s); }
-.animate .board { animation: enter .5s ease-out both .35s; }
-.animate .people li { animation: enter .4s ease-out both; animation-delay: calc(.5s + var(--i, 0) * 50ms); }
+.animate .home-head > * { animation: enter .5s ease-out both; }
+.animate .step { transform-origin: bottom; animation: rise .8s cubic-bezier(.2, .9, .25, 1) both; animation-delay: var(--d); }
+.animate .who-top { animation: enter .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d) + .5s); }
+.animate .place-1 .step::after { animation: shine 1.3s ease-in-out 1.5s both; }
+.animate .place-1 .medal { animation: glow 2.4s ease-in-out 1.6s 2; }
+.animate .spark-line { stroke-dasharray: 1; animation: draw 1.1s cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(var(--i, 0) * 50ms + 1.1s); }
+.animate .spark-area, .animate .spark-dot { animation: fade .5s ease-out both; animation-delay: calc(var(--i, 0) * 50ms + 2s); }
+.animate .people .chg { animation: pill .35s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(.8s + var(--i, 0) * 50ms); }
+.animate .board { animation: enter .5s ease-out both .9s; }
+.animate .people li { animation: enter .4s ease-out both; animation-delay: calc(1s + var(--i, 0) * 50ms); }
 .animate .fill, .animate .gap { transform-origin: left; animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .1s; }
 
 @media (prefers-reduced-motion: reduce) {
   .pop { animation-duration: .01s; animation-delay: 2s; }
   .animate *, .animate *::after { animation: none !important; }
-  .pcard { transition: none; }
 }
 
 /* Utan plats för kurvorna: bara siffrorna. På telefon försvinner även oddsen, som finns på profilen. */
@@ -318,19 +327,20 @@ footer button { margin: 4px 8px 0 -8px; }
 }
 
 @media (max-width: 760px) {
-  .home-head { padding-top: 24px; }
-  .podium { gap: 6px; margin: 20px 0 24px; }
-  .place-1 { --stand: 28px; }
-  .place-2 { --stand: 16px; }
-  .place-3 { --stand: 8px; }
-  .pcard { padding: 12px 8px 10px; gap: 2px; align-items: center; text-align: center; }
-  .pcard-top { flex-direction: column; gap: 2px; margin-bottom: 4px; }
-  .pcard-top .chg, .pcard .spark, .medal-name { display: none; }
-  .pname { font-size: .92rem; }
-  .pts, .place-1 .pts { font-size: 1.4rem; }
-  .pts small { display: block; font-size: .72rem; }
-  .pfoot { flex-direction: column; align-items: center; gap: 0; width: 100%; margin-top: 4px; padding-top: 6px; font-size: .7rem; }
-  .pfoot b { font-size: .95rem; }
+  .home-head { padding-top: 32px; }
+  .home-head h1 { font-size: 2.25rem; }
+  .tabs button { padding: 6px 10px; letter-spacing: .03em; }
+  .podium { gap: 8px; margin: 32px auto 32px; }
+  .place-1 { --h: 150px; }
+  .place-2 { --h: 110px; }
+  .place-3 { --h: 80px; }
+  .medal { width: 38px; height: 38px; font-size: 1.1rem; margin-bottom: 6px; }
+  .place-1 .medal { width: 46px; height: 46px; font-size: 1.35rem; }
+  .who-top strong, .place-1 .who-top strong { font-size: 1.1rem; }
+  .pts { font-size: 1.15rem; }
+  .pts small { display: block; font-size: .75rem; }
+  .who-top > small { font-size: .75rem; }
+  .step span { font-size: .66rem; letter-spacing: .1em; }
   .avatar { width: 28px; height: 28px; font-size: .78rem; }
   .summary { grid-template-columns: 1fr; }
   .course { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; }

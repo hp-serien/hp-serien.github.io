@@ -155,22 +155,27 @@ function change(pr) {
   return h("span", { class: `chg chg-${cls}`, title: diffText(pr) }, text, h("small", {}, "\u00a0hp"));
 }
 
-const MEDALS = ["Guld", "Silver", "Brons"];
+const MEDALS = ["guld", "silver", "brons"];
 
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
-  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o, series }, i) =>
+  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
     h("li", { class: `place place-${i + 1}` },
-      h("a", { class: "pcard", href: `#/p/${p.id}` },
-        h("span", { class: "pcard-top" },
-          h("span", { class: "medal", "aria-hidden": "true" }, String(i + 1)),
-          h("span", { class: "medal-name" }, h("span", { class: "visually-hidden" }, "Plats "), MEDALS[i]),
-          change(pr)),
-        h("strong", { class: "pname" }, p.name),
-        h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${pr.total} hp`)),
-        sparkline(series, true),
-        h("span", { class: "pfoot" }, h("span", {}, "Fem år"), h("b", {}, o ? pct(o.p) : "–"))),
-      h("span", { class: "stand", "aria-hidden": "true" }))));
+      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} hp, ${o ? pct(o.p) : "inga odds"} på fem år` },
+        h("span", { class: "who-top", "aria-hidden": "true" },
+          h("span", { class: "medal" }, String(i + 1)),
+          h("strong", {}, p.name),
+          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` av ${pr.total} hp`)),
+          h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
+        h("span", { class: "step", "aria-hidden": "true" }, h("span", {}, MEDALS[i]))))));
+}
+
+/** Flikar som rubriken i en spelets topplista. Bara Global finns än, de andra är platshållare. */
+function tabs() {
+  return h("div", { class: "tabs", role: "group", "aria-label": "Visa" },
+    ["Global", "Clans", "Weekly", "All-time"].map((t, i) => i === 0
+      ? h("button", { type: "button", "aria-pressed": "true" }, t)
+      : h("button", { type: "button", disabled: true, title: "Kommer snart" }, t)));
 }
 
 function viewHome() {
@@ -187,10 +192,12 @@ function viewHome() {
 
   return [
     h("div", { class: "home-head" },
-      h("h1", {}, "Topplistan"),
-      h("p", { class: "muted" }, `Termin ${now} av 10`,
-        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : ""),
-      canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
+      h("h1", {}, "HP Leaderboard"),
+      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
+        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
+        " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
+      h("div", { class: "controls" }, tabs(),
+        canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"))),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
     rows.length ? podium(rows.slice(0, 3)) : h("p", { class: "empty" }, "Inga profiler än."),
     rows.length > 0 && h("section", { class: "board", "aria-label": "Hela serien" },
@@ -708,7 +715,7 @@ function render() {
   }
   renderSync();
   document.title = route === "p" && state.profiles.find((x) => x.id === id && !state.locked)?.name
-    ? `${state.profiles.find((x) => x.id === id).name} · HP-serien` : "HP-serien";
+    ? `${state.profiles.find((x) => x.id === id).name} · HP Leaderboard` : "HP Leaderboard";
   if (focus) app.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
