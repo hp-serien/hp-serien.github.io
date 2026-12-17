@@ -129,6 +129,8 @@ function viewHome() {
       h("h1", {}, "Topplistan"),
       canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
+    rows.length > 0 && h("div", { class: "cols", "aria-hidden": "true" },
+      ["Plats", "Namn", "Poäng", "Form", "Fem år"].map((t) => h("span", {}, t))),
     rows.length
       ? h("ol", { class: "people" }, rows.map(({ p, program, list, pr, f, o }, i) =>
         h("li", {}, h("a", { href: `#/p/${p.id}` },
