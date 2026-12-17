@@ -7,6 +7,8 @@ Följ hur det går för kompisarna på civilingenjör i datateknik vid LiU (star
 ## Så funkar det
 
 - **Profiler:** kryssa i hela kurser, eller öppna en kurs och kryssa i enskilda moment som labbar, rapport och tenta. Varje moment ger sina egna hp. Markera också tentatillfällen som skippade, kuggade eller klarade. En klarad tenta kryssar i sitt moment.
+- **Ladok-intyg:** i redigeringsläget finns **Läs in intyg** på startsidan och på varje profil. Öppna resultatintyget (PDF) från Ladok, markera all text med Ctrl+A, kopiera och klistra in. Kurser, moment och klarade tentor med betyg fylls i. Intyget visar bara godkända resultat, så inläsningen lägger bara till. Kuggade och skippade tentor fyller man i själv. Personnummer sparas inte. Tolkningen finns i `js/ladok.js`.
+- **Flikar:** Global är topplistan. Predictions visar var alla hamnar när terminen är slut och när de tar examen. Fun facts räknar fram roliga fakta ur gruppens tentor.
 - **Skrivskyddad:** besökare kan bara läsa. Öppna https://hp-serien.github.io/#/redigera och klistra in GitHub-nyckeln för att ändra.
 - **Inloggningslänk:** i redigeringsläget finns knappen **Inloggningslänk** längst ner. Länken innehåller lösenordet, så dela den bara med gruppen. Byter du lösenord slutar gamla länkar fungera.
 - **Form:** de senaste tre skrivna tentorna jämförs med de fem innan. Svåra tentor väger tyngre när man klarar dem och lättare när man kuggar.

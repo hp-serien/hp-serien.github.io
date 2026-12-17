@@ -2,6 +2,7 @@ import * as M from "./model.js";
 import * as S from "./store.js";
 import { refreshIfOld } from "./fresh.js";
 import { facts } from "./facts.js";
+import * as L from "./ladok.js";
 
 const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
@@ -145,8 +146,6 @@ const TABS = [
   { key: "global", label: "Global" },
   { key: "predict", label: "Predictions" },
   { key: "facts", label: "Fun facts" },
-  { key: "weekly", label: "Weekly", soon: true },
-  { key: "alltime", label: "All-time", soon: true },
 ];
 let tab = "global";
 let slide = null; // "left" eller "right": åt vilket håll innehållet glider in när man byter flik
@@ -306,6 +305,7 @@ function viewHome() {
         rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
         " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
       h("div", { class: "controls" }, tabs(),
+        canEdit() && h("button", { onclick: () => importDialog() }, "Läs in intyg"),
         canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"))),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
     panel,
@@ -349,7 +349,9 @@ function viewProfile(id) {
     h("div", { class: "head" },
       h("div", {}, h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")), h("h1", {}, p.name),
         h("p", { class: "muted" }, `${program.name} · började ${program.startYear} · termin ${now}`)),
-      canEdit() && h("button", { onclick: () => editProfileDialog(p) }, "Redigera")),
+      canEdit() && h("div", { class: "head-actions" },
+        h("button", { onclick: () => importDialog(p) }, "Läs in intyg"),
+        h("button", { onclick: () => editProfileDialog(p) }, "Redigera"))),
     h("section", { class: "summary", "aria-label": "Sammanfattning" },
       h("div", {}, h("h2", {}, "Poäng"),
         h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr, true),
@@ -566,6 +568,51 @@ function newProfileDialog() {
     changed();
     location.hash = `#/p/${p.id}`;
   });
+}
+
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Profilen som intygets namn hör till: hela namnet eller förnamnet. */
+const profileFor = (name) => name && state.profiles.find((p) => sameName(p.name, name) || sameName(p.name, name.split(" ")[0]));
+
+/** Läser in ett resultatintyg från Ladok. Texten klistras in, den sparas inte. */
+function importDialog(current) {
+  const text = h("textarea", { rows: "9", required: true, spellcheck: false, autocomplete: "off", placeholder: "Resultatintyg\nNamn Personnummer\n…" });
+  const target = h("select", {}, h("option", { value: "" }, "Ny profil"),
+    state.profiles.map((p) => h("option", { value: p.id, selected: p === current }, p.name)));
+  const found = h("small", { class: "found", "aria-live": "polite" });
+  text.addEventListener("input", () => {
+    const parsed = L.parse(text.value);
+    found.textContent = parsed.courses.length ? `Hittade ${parsed.courses.length} kurser${parsed.name ? ` för ${parsed.name}` : ""}.` : "";
+    const match = !current && profileFor(parsed.name);
+    if (match) target.value = match.id;
+  });
+  showDialog("Läs in Ladok-intyg", [
+    h("p", { class: "muted" }, "Öppna resultatintyget från Ladok, markera all text med Ctrl+A, kopiera och klistra in här. Intyget visar bara godkända resultat, så inget som redan är ifyllt tas bort. Personnummer sparas inte."),
+    field("Text från intyget", text), found, field("Profil", target),
+  ], "Läs in", () => {
+    const parsed = L.parse(text.value);
+    if (!parsed.courses.length) throw new Error("Hittade inga kurser. Kopiera all text från intyget, från namnet ner till summeringen.");
+    let p = state.profiles.find((x) => x.id === target.value);
+    if (!p) {
+      p = M.emptyProfile(parsed.name || "Ny profil", [...programs.values()][0].id);
+      state.profiles.push(p);
+    }
+    const report = L.apply(programOf(p), p, parsed);
+    changed();
+    location.hash = `#/p/${p.id}`;
+    setTimeout(() => importReport(p, report)); // dialogen stängs först när den här funktionen är klar
+  });
+}
+
+function importReport(p, { courses, modules, exams, unknown }) {
+  const none = !courses && !modules && !exams;
+  showDialog("Intyget är inläst", [
+    h("p", {}, none ? `Allt på intyget fanns redan i profilen för ${p.name}.`
+      : `${p.name}: ${courses} kurser klara, ${modules} moment i pågående kurser och ${exams} klarade tentor lades till.`),
+    unknown.length > 0 && h("p", { class: "muted" }, `Finns inte i programmet och hoppades över: ${unknown.join(", ")}.`),
+    h("p", { class: "muted" }, "Ändringarna syns för andra först när du har publicerat."),
+  ], "Klart", () => {});
 }
 
 function editProfileDialog(p) {

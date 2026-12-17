@@ -273,6 +273,9 @@ dialog::backdrop { background: rgb(5 10 12 / .6); }
 .pop b { white-space: nowrap; font-family: var(--display); color: var(--liu); }
 @keyframes pop { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 dialog input[type=search] { margin: 14px 0 8px; }
+.field textarea { display: block; width: 100%; margin: 4px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 400 .8rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; resize: vertical; }
+.found { display: block; margin-top: -8px; color: var(--accent); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .field { display: block; margin: 16px 0; font-weight: 600; }
 .field input:not([type=checkbox]), .field select { margin: 4px 0; font-weight: 400; }
 .check { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
@@ -322,7 +325,6 @@ footer button { margin: 4px 8px 0 -8px; }
 }
 
 @media (max-width: 560px) {
-  .tabs button:disabled { display: none; }
   .board-head, .people a { gap: 12px; padding-inline: 12px; }
 }
 
