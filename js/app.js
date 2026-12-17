@@ -1,6 +1,7 @@
 import * as M from "./model.js";
 import * as S from "./store.js";
 import { refreshIfOld } from "./fresh.js";
+import { facts } from "./facts.js";
 
 const app = document.getElementById("app");
 const dialog = document.getElementById("dialog");
@@ -142,7 +143,8 @@ function podium(top) {
 
 const TABS = [
   { key: "global", label: "Global" },
-  { key: "shame", label: "Shame board" },
+  { key: "predict", label: "Predictions" },
+  { key: "facts", label: "Fun facts" },
   { key: "weekly", label: "Weekly", soon: true },
   { key: "alltime", label: "All-time", soon: true },
 ];
@@ -187,26 +189,77 @@ function placeIndicator() {
 }
 addEventListener("resize", () => placeIndicator());
 
-const SHAME = 3;
-const NOTES = ["Efterlyst", "Saknas", "Varning"];
+const ARROWS = { up: "↗", down: "↘", flat: "→" };
 
-/** De som ligger längst efter planen, uppnålade som lappar på en anslagstavla. */
-function shameBoard(rows) {
-  const worst = [...rows].sort((a, b) => a.pr.diff - b.pr.diff || a.p.name.localeCompare(b.p.name, "sv")).slice(0, SHAME);
-  return h("section", { class: "cork", "aria-label": "Shame board" },
-    h("ol", { class: "notes" }, worst.map(({ p, pr, f, o }, i) => {
-      const place = rows.findIndex((r) => r.p === p) + 1;
-      const behind = Math.max(0, -pr.diff);
-      return h("li", { class: "pinned" }, h("a", { href: `#/p/${p.id}` },
-        h("span", { class: "pin", "aria-hidden": "true" }),
-        h("span", { class: "stamp" }, NOTES[i]),
-        h("strong", { class: "note-name" }, p.name),
-        h("span", { class: "note-place" }, `Plats ${place} av ${rows.length}`),
-        h("span", { class: "note-pts" }, h("b", {}, counter(pr.earned)), ` / ${fmt(pr.expected)} hp`),
-        h("span", { class: "note-behind" }, behind >= 0.5 ? `${fmt(behind)} hp efter planen` : "I fas med planen"),
-        h("span", { class: "note-meta" }, f.key === "none" ? "" : `${f.icon} ${f.label} · `, o ? `${pct(o.p)} på fem år` : "Inga odds än")));
-    })),
-    h("p", { class: "cork-note" }, `De ${Math.min(SHAME, rows.length)} som ligger längst efter planen. Plugga ikapp så åker du ner från tavlan.`));
+/** Ett kort med en stor siffra, för prognosernas höjdpunkter och för fun facts. */
+function factCard({ big, title, text, who }, i) {
+  const li = h("li", { class: "fact" },
+    h("span", { class: "fact-big" }, big),
+    h("strong", {}, title),
+    h("p", {}, text),
+    who && h("a", { href: `#/p/${who.id}` }, `Till ${who.name}`));
+  li.style.setProperty("--i", i);
+  return li;
+}
+
+/** Prognos för terminens slut och för examen, utifrån takten de senaste terminerna och formen. */
+function predictions(rows, program) {
+  const now = M.currentTerm(program.startYear);
+  const list = rows.map((r, i) => ({ ...r, now: i + 1, x: M.predict(programOf(r.p), r.p) }))
+    .sort((a, b) => b.x.endOfTerm - a.x.endOfTerm || a.now - b.now);
+  list.forEach((r, i) => { r.next = i + 1; });
+
+  const first = list.filter((r) => r.x.finishName).sort((a, b) => a.x.finish - b.x.finish || b.x.pace - a.x.pace)[0];
+  const climb = [...list].sort((a, b) => (b.now - b.next) - (a.now - a.next))[0];
+  const last = [...list].sort((a, b) => (b.x.finish ?? 99) - (a.x.finish ?? 99))[0];
+  const hot = [...list].sort((a, b) => b.x.recent - a.x.recent)[0];
+  const highlights = [
+    first && { big: first.x.finishName, title: "Först till examen", who: first.p,
+      text: `${first.p.name} blir klar först om takten håller, ${first.x.late ? `${first.x.late} ${first.x.late === 1 ? "termin" : "terminer"} efter planen` : "i tid enligt planen"}.` },
+    climb && climb.now > climb.next
+      ? { big: `▲ ${climb.now - climb.next}`, title: "Klättrar mest", who: climb.p,
+        text: `${climb.p.name} går från plats ${climb.now} till plats ${climb.next} när terminen är slut.` }
+      : last && { big: last.x.finishName ?? "Långt bort", title: "Längst kvar", who: last.p,
+        text: last.x.finishName
+          ? `${last.p.name} blir klar ${last.x.late ? `${last.x.late} ${last.x.late === 1 ? "termin" : "terminer"} efter planen` : "i tid"} om takten håller. Ingen byter plats den här terminen.`
+          : `Med nuvarande takt dröjer examen för ${last.p.name} länge. Ingen byter plats den här terminen.` },
+    hot && { big: `${fmt(Math.round(hot.x.recent))} hp`, title: "Högst takt", who: hot.p,
+      text: `${hot.p.name} har tagit ${fmt(Math.round(hot.x.recent))} hp per termin de senaste två terminerna.` },
+  ].filter(Boolean);
+
+  return [
+    h("ul", { class: "facts three", "aria-label": "Höjdpunkter" }, highlights.map(factCard)),
+    h("section", { class: "board predict", "aria-label": "Prognos" },
+      h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
+        h("span", {}, `Efter ${M.termName(program.startYear, now)}`)),
+      h("ol", { class: "people" }, list.map(({ p, x, now: was, next }, i) => {
+        const move = was - next;
+        const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
+          h("span", { class: "rank" }, String(next),
+            h("small", { class: `move ${move > 0 ? "up" : move < 0 ? "down" : ""}`, title: `Plats ${was} nu` },
+              move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : "–")),
+          h("span", { class: "who" },
+            h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
+            h("span", { class: "who-text" }, h("strong", {}, p.name),
+              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/termin`,
+                x.form.key === "none" ? "" : ` · ${x.form.icon} ${x.form.label}`))),
+          h("span", { class: "hp" },
+            h("b", {}, "≈ ", counter(Math.round(x.endOfTerm))), h("small", {}, " hp"),
+            h("small", { class: `finish${x.late ? " late" : ""}` },
+              !x.finish ? "Examen okänd" : x.finishName ? `Examen ${x.finishName}` : "Examen långt bort"))));
+        li.style.setProperty("--i", i);
+        return li;
+      }))),
+    h("p", { class: "fine" }, "Takten blandar de två senaste terminerna med hela tiden hittills, och formen drar upp eller ner. Det är en lekmodell, ingen riktig prognos."),
+  ];
+}
+
+function funFacts(rows, program) {
+  const list = facts(program, rows.map((r) => r.p));
+  return [
+    h("ul", { class: "facts", "aria-label": "Fun facts" }, list.map(factCard)),
+    h("p", { class: "fine" }, "Räknat på tentorna som gruppen har fyllt i och på statistiken för alla som skrivit. Fler fakta dyker upp när det finns mer att räkna på."),
+  ];
 }
 
 function standings(rows) {
@@ -243,7 +296,7 @@ function viewHome() {
     .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
   const panel = h("div", { class: `panel${slide ? ` from-${slide}` : ""}` },
     !rows.length ? h("p", { class: "empty" }, "Inga profiler än.")
-      : tab === "shame" ? shameBoard(rows) : standings(rows));
+      : tab === "predict" ? predictions(rows, program) : tab === "facts" ? funFacts(rows, program) : standings(rows));
   slide = null;
 
   return [

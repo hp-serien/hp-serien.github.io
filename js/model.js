@@ -224,3 +224,42 @@ export function odds(program, profile, date = today()) {
 export function emptyProfile(name, program) {
   return { id: crypto.randomUUID(), name, program, spec: "", done: {}, parts: {}, electives: {}, attempts: {} };
 }
+
+/** Samlade hp efter varje termin, räknat på den termin kursen ligger i: [0, efter termin 1, …, efter upTo]. */
+export function hpByTerm(program, profile, upTo) {
+  const per = new Array(upTo + 1).fill(0);
+  for (const c of program.courses) {
+    if (c.vof === "F") continue;
+    const hp = earnedHp(c, profile);
+    if (hp) per[Math.min(upTo, Math.max(1, termFor(c, profile)))] += hp;
+  }
+  for (let t = 1; t <= upTo; t++) per[t] += per[t - 1];
+  return per;
+}
+
+const PACE = { flying: 1.08, comeback: 1.05, falling: 0.9, struggling: 0.9 };
+
+/**
+ * Prognos för fortsättningen. Takten (hp per termin) blandar de två senaste avslutade
+ * terminerna med hela tiden hittills, och formen drar upp eller ner. Lekmodell, som oddsen.
+ */
+export function predict(program, profile, date = today()) {
+  const start = program.startYear;
+  const now = currentTerm(start, date);
+  const done = now - 1;
+  const { earned, total } = progress(program, profile, date);
+  const series = hpByTerm(program, profile, Math.max(1, now));
+  const before = series[done] ?? 0; // hp från avslutade terminer
+  const overall = done ? before / done : 30;
+  const recent = done >= 2 ? (before - series[done - 2]) / 2 : overall;
+  const f = form(attempts(program, profile));
+  const pace = Math.min(40, Math.max(0, (0.6 * recent + 0.4 * overall) * (PACE[f.key] ?? 1)));
+  const endOfTerm = Math.min(total, Math.max(earned, before + pace));
+  const left = total - endOfTerm;
+  const finish = left <= 0 ? now : pace > 0 ? now + Math.ceil(left / pace) : null;
+  return {
+    pace, recent, overall, form: f, endOfTerm,
+    trend: recent > overall * 1.1 ? "up" : recent < overall * 0.9 ? "down" : "flat",
+    finish, finishName: finish && finish <= 20 ? termName(start, finish) : null, late: finish ? Math.max(0, finish - 10) : null,
+  };
+}

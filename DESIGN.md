@@ -1,6 +1,6 @@
 # HP Leaderboard design
 
-HP Leaderboard (the repo is still called HP-serien) is a league for a group of friends. The home page reads like a game leaderboard: a centered uppercase title with the term and a countdown, a row of tabs, the top three on a gold, silver and bronze podium, then everyone in one boxed table with their points. The second tab, Shame board, pins the three furthest behind the plan to a cork board. The site is calm and light: ink on paper, thin lines, LiU cyan for progress and actions. Medal colors appear only on the podium. Decoration stays on the podium: metallic steps, a shine on gold and a glowing gold medal. Everything else is flat.
+HP Leaderboard (the repo is still called HP-serien) is a league for a group of friends. The home page reads like a game leaderboard: a centered uppercase title with the term and a countdown, a row of tabs, the top three on a gold, silver and bronze podium, then everyone in one boxed table with their points. Two more tabs show predictions and fun facts as cards with one big number each. The site is calm and light: ink on paper, thin lines, LiU cyan for progress and actions. Medal colors appear only on the podium. Decoration stays on the podium: metallic steps, a shine on gold and a glowing gold medal. Everything else is flat.
 
 All values live as CSS variables in `css/style.css`. Use the names, never raw values.
 
@@ -51,10 +51,12 @@ Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group a
 
 - **Header**: on the page background, logo left, tabs with a cyan underline for the active one, theme button right.
 - **Home head**: centered. "HP Leaderboard" in uppercase display type; under it the term, number of people and a gold pill with days until the term ends (the last exam date of the term from `dueDate`); then the tabs, and Ny profil beside them in edit mode.
-- **Tabs**: Global, Shame board, Weekly, All-time in a segmented control. Global and Shame board work; Weekly and All-time are disabled placeholders with the tooltip "Kommer snart". A marker slides under the chosen tab (`placeIndicator()` in `js/app.js`) and turns red on Shame board.
+- **Tabs**: Global, Predictions, Fun facts, Weekly, All-time in a segmented control. The first three work; Weekly and All-time are disabled placeholders with the tooltip "Kommer snart", hidden on phones so the row fits. A marker slides under the chosen tab (`placeIndicator()` in `js/app.js`).
 - **Podium**: three metallic steps, first in the middle and tallest (210/156/116px, phone 150/110/80px), the medal name in small caps on each. Above each step: a round medal with the place, the name, hp out of the plan so far (`120 / 128 hp`) and odds. The whole place links to the profile. With fewer than three people only those steps show.
 - **Table** (everyone): one box on `--surface` with a header row (#, Namn, Poäng av N hp), hairlines between rows and a cyan-tinted hover. Each row: rank, avatar with initials (medal color for the top three), name, and hp out of what the plan says you should have by now (`progress().expected`), not out of the 300 hp for the degree.
-- **Shame board**: a cork board (`--cork`, wooden `--frame`) with the three people furthest behind the plan as paper notes in yellow, pink and blue, each slightly rotated and held by a red pin. A note has a red stamp (Efterlyst, Saknas, Varning), the name in a handwriting font (Segoe Print, Bradley Hand, Marker Felt), the overall place, hp out of the plan, how far behind, form and odds. Text on the notes is always dark, in both themes. A note straightens and lifts on hover and links to the profile.
+- **Fact card** (`.fact`): surface card with the table's border and radius. A big number in `--display` and `--accent`, a small uppercase label in `--muted`, one or two sentences, and a link to the person when the fact is about someone. Three in a row on Predictions, an auto-filling grid on Fun facts, one column on phones.
+- **Predictions**: three fact cards (first to graduate, biggest climber or furthest from graduating, highest pace), then the table sorted by predicted hp at the end of the term. The rank cell shows the move from today's place in `--good` or `--bad`; under the name sits the pace in hp per term with a trend arrow and the form. The model is `predict()` in `js/model.js`.
+- **Fun facts**: fact cards from `js/facts.js`. Each rule returns a fact only when the data supports it, so the tab grows as results are filled in. Program-wide facts from the grade statistics always show.
 - **Bars**: one segment per study year, cyan for earned hp, light cyan for the gap to the plan, an ink tick for the plan.
 - **Buttons**: primary is cyan with black text; secondary has a line border on `--surface`; quiet is accent text without a border.
 - **Profile and exam pages**: a plain head with a thin line under it, then the content.
@@ -68,7 +70,7 @@ Plays when a page is opened (`#app.animate`), not on every edit:
 - Podium steps grow from the floor, bronze, silver, then gold, 150ms apart; names and numbers fade up after each step. One light sweep crosses the gold step and the gold medal glows twice.
 - hp numbers count up from 0 (`countUp()` in `js/app.js`).
 - The table fades in after the podium and its rows follow 50ms apart.
-- Shame board: the notes drop onto the board one by one and settle at their angle, then the pins pop in and the stamps thump down.
+- Fact cards fade up one by one, 70 ms apart; the prediction table follows.
 - Progress bars on the profile fill from the left.
 
 `prefers-reduced-motion: reduce` turns all of it off and shows the final state.

@@ -1,6 +1,6 @@
 // GitHub Pages låter webbläsaren spara filerna i tio minuter, och en vanlig omladdning hämtar inte alltid om dem.
 
-const FILES = ["./", "css/style.css", "js/theme.js", "js/fresh.js", "js/app.js", "js/model.js", "js/store.js"];
+const FILES = ["./", "css/style.css", "js/theme.js", "js/fresh.js", "js/app.js", "js/model.js", "js/store.js", "js/facts.js"];
 const KEY = "studiekollen.refreshed";
 
 /** Laddar om sidan om någon fil är äldre än den på servern. Svarar true när en omladdning är på väg. */
