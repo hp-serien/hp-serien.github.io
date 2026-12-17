@@ -114,8 +114,38 @@ function dots(list) {
 
 // ---------- Vyer ----------
 
+/** Talet räknas upp från noll när sidan visas, se countUp(). */
+const counter = (n) => h("span", { "data-count": String(n) }, fmt(n));
+
+function hero(count) {
+  const program = [...programs.values()][0];
+  const facts = [count != null && `${count} ${count === 1 ? "person" : "personer"} i serien`,
+    `termin ${M.currentTerm(program.startYear)} av 10`].filter(Boolean);
+  return h("section", { class: "hero" },
+    h("div", {},
+      h("p", { class: "kicker" }, facts.join(" · ")),
+      h("h1", {}, "HP-serien"),
+      h("p", { class: "lede" }, "Följ hur det går för kompisarna på datateknik vid LiU: hp, tentaform och odds på att bli klar på fem år.")),
+    canEdit() && !state.locked && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"));
+}
+
+const MEDALS = ["guld", "silver", "brons"];
+
+/** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
+function podium(top) {
+  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
+    h("li", { class: `place place-${i + 1}` },
+      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} hp, ${o ? pct(o.p) : "inga odds"} på fem år` },
+        h("span", { class: "who-top", "aria-hidden": "true" },
+          h("span", { class: "medal" }, String(i + 1)),
+          h("strong", {}, p.name),
+          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` av ${pr.total} hp`)),
+          h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
+        h("span", { class: "step", "aria-hidden": "true" }, h("span", {}, MEDALS[i]))))));
+}
+
 function viewHome() {
-  if (state.locked) return viewLocked();
+  if (state.locked) return [hero(null), viewLocked()];
   const rows = state.profiles
     .map((p) => {
       const program = programOf(p);
@@ -123,23 +153,23 @@ function viewHome() {
       return { p, program, list, pr: M.progress(program, p), f: M.form(list), o: M.odds(program, p) };
     })
     .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
+  const rest = rows.slice(3);
 
   return [
-    h("div", { class: "head" },
-      h("h1", {}, "Topplistan"),
-      canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
+    hero(rows.length),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
-    rows.length > 0 && h("div", { class: "cols", "aria-hidden": "true" },
-      ["Plats", "Namn", "Poäng", "Form", "Fem år"].map((t) => h("span", {}, t))),
-    rows.length
-      ? h("ol", { class: "people" }, rows.map(({ p, program, list, pr, f, o }, i) =>
-        h("li", {}, h("a", { href: `#/p/${p.id}` },
-          h("span", { class: "rank" }, String(i + 1)),
-          h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, program.name)),
-          h("span", { class: "hp" }, h("span", {}, h("b", {}, fmt(pr.earned)), ` av ${pr.total} hp`, h("small", {}, diffText(pr))), progressBar(pr)),
-          h("span", { class: "state" }, formBadge(f), dots(M.written(list))),
-          h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))))))
-      : h("p", { class: "empty" }, "Inga profiler än."),
+    rows.length ? podium(rows.slice(0, 3)) : h("p", { class: "empty" }, "Inga profiler än."),
+    rest.length > 0 && h("h2", { class: "rest-title" }, "Resten av serien"),
+    rest.length > 0 && h("ol", { class: "people", start: "4" }, rest.map(({ p, program, list, pr, f, o }, j) => {
+      const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
+        h("span", { class: "rank" }, String(j + 4)),
+        h("span", { class: "who" }, h("strong", {}, p.name), h("small", {}, diffText(pr))),
+        h("span", { class: "hp" }, h("span", {}, h("b", {}, counter(pr.earned)), ` av ${pr.total} hp`), progressBar(pr)),
+        h("span", { class: "state" }, formBadge(f), dots(M.written(list))),
+        h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "på fem år"))));
+      li.style.setProperty("--i", j); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
+      return li;
+    })),
   ];
 }
 
@@ -600,11 +630,37 @@ function renderSync() {
   invite.onclick = inviteDialog;
 }
 
+let shown = null;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** Räknar upp talen med data-count från noll, lite efter att pallen rest sig. */
+function countUp() {
+  const els = [...app.querySelectorAll("[data-count]")];
+  if (calm.matches || !els.length) return;
+  const t0 = performance.now() + 250;
+  const tick = (now) => {
+    const t = Math.min(1, Math.max(0, (now - t0) / 1100));
+    const ease = 1 - (1 - t) ** 3;
+    for (const el of els) {
+      if (!el.isConnected) return;
+      const n = Number(el.dataset.count);
+      el.textContent = fmt(t < 1 ? Math.round(n * ease) : n);
+    }
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 function render() {
   const focus = document.activeElement?.dataset?.focus;
   const [, route, id] = location.hash.split("/");
   const view = route === "tentor" ? viewExams() : route === "p" ? viewProfile(id) : viewHome();
   app.replaceChildren(...[view].flat(Infinity).filter(Boolean));
+  // Animationerna spelas när man kommer till en sida, inte vid varje ändring på den.
+  const where = location.hash + (state.locked ? "locked" : "");
+  app.classList.toggle("animate", where !== shown);
+  if (where !== shown) countUp();
+  shown = where;
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
