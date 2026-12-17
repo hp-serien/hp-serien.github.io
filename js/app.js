@@ -117,53 +117,100 @@ function dots(list) {
 /** Talet räknas upp från noll när sidan visas, se countUp(). */
 const counter = (n) => h("span", { "data-count": String(n) }, fmt(n));
 
-/** Initialerna i rundeln på pallen: "Anna Berg" blir AB, "Albin" blir A. */
+/** Initialerna i rundeln: "Anna Berg" blir AB, "Albin" blir A. */
 function initials(name) {
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? words[0][0] + words.at(-1)[0] : words[0][0]).toUpperCase();
 }
 
+/** Bygger SVG-element, som h() men i SVG:s namnrymd. */
+function svg(tag, attrs = {}, ...children) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...children);
+  return el;
+}
+
+/** Kurva över samlade hp termin för termin, med planen (30 hp per termin) streckad. */
+function sparkline(series, wide = false) {
+  const w = wide ? 200 : 120, hgt = wide ? 44 : 32, pad = 3;
+  const n = series.length - 1;
+  const max = Math.max(30 * n, ...series, 1);
+  const x = (i) => (n ? (i / n) * (w - 2 * pad) : 0) + pad;
+  const y = (v) => hgt - pad - (v / max) * (hgt - 2 * pad);
+  const line = series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const last = series.at(-1);
+  return svg("svg", { class: "spark", viewBox: `0 0 ${w} ${hgt}`, width: w, height: hgt, "aria-hidden": "true" },
+    svg("path", { class: "spark-plan", d: `M${x(0)} ${y(0)} L${x(n)} ${y(30 * n)}` }),
+    svg("path", { class: "spark-area", d: `${line} L${x(n)} ${hgt - pad} L${x(0)} ${hgt - pad} Z` }),
+    svg("path", { class: "spark-line", d: line, pathLength: "1" }),
+    svg("circle", { class: "spark-dot", cx: x(n), cy: y(last), r: wide ? 3.5 : 2.5 }));
+}
+
+/** Före eller efter planen, som en kursändring: grön uppåt, röd nedåt. */
+function change(pr) {
+  const d = Math.round(pr.diff * 2) / 2;
+  const cls = Math.abs(d) < 0.5 ? "flat" : d > 0 ? "up" : "down";
+  const text = cls === "flat" ? "± 0" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`;
+  return h("span", { class: `chg chg-${cls}`, title: diffText(pr) }, text, h("small", {}, "\u00a0hp"));
+}
+
+const MEDALS = ["Guld", "Silver", "Brons"];
+
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
-  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
+  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o, series }, i) =>
     h("li", { class: `place place-${i + 1}` },
-      h("a", { href: `#/p/${p.id}` },
-        h("span", { class: "who-top" },
-          h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
-          h("strong", {}, p.name),
-          h("span", { class: "pts" }, counter(pr.earned), " hp"),
-          h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
-        h("span", { class: "step" }, h("span", { class: "visually-hidden" }, "Plats "), String(i + 1))))));
+      h("a", { class: "pcard", href: `#/p/${p.id}` },
+        h("span", { class: "pcard-top" },
+          h("span", { class: "medal", "aria-hidden": "true" }, String(i + 1)),
+          h("span", { class: "medal-name" }, h("span", { class: "visually-hidden" }, "Plats "), MEDALS[i]),
+          change(pr)),
+        h("strong", { class: "pname" }, p.name),
+        h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${pr.total} hp`)),
+        sparkline(series, true),
+        h("span", { class: "pfoot" }, h("span", {}, "Fem år"), h("b", {}, o ? pct(o.p) : "–"))),
+      h("span", { class: "stand", "aria-hidden": "true" }))));
 }
 
 function viewHome() {
   if (state.locked) return viewLocked();
   const program = [...programs.values()][0];
+  const now = M.currentTerm(program.startYear);
   const rows = state.profiles
     .map((p) => {
       const program = programOf(p);
       const list = M.attempts(program, p);
-      return { p, program, list, pr: M.progress(program, p), f: M.form(list), o: M.odds(program, p) };
+      return { p, pr: M.progress(program, p), f: M.form(list), o: M.odds(program, p), series: M.hpByTerm(program, p, now) };
     })
     .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
-  const rest = rows.slice(3);
 
   return [
     h("div", { class: "home-head" },
       h("h1", {}, "Topplistan"),
-      h("p", { class: "muted" }, `Termin ${M.currentTerm(program.startYear)} av 10`,
+      h("p", { class: "muted" }, `Termin ${now} av 10`,
         rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : ""),
       canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil")),
     !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
     rows.length ? podium(rows.slice(0, 3)) : h("p", { class: "empty" }, "Inga profiler än."),
-    rest.length > 0 && h("ol", { class: "people", start: "4", "aria-label": "Resten av serien" }, rest.map(({ p, f, pr, o }, j) =>
-      h("li", {}, h("a", { href: `#/p/${p.id}` },
-        h("span", { class: "rank" }, String(j + 4)),
-        h("span", { class: "who" }, h("strong", {}, p.name),
-          h("small", {}, f.key === "none" ? "" : h("span", { class: `form-text form-${f.key}`, title: f.text }, `${f.icon} ${f.label}`),
-            f.key === "none" ? "" : " · ", diffText(pr))),
-        h("span", { class: "hp" }, h("span", {}, h("b", {}, counter(pr.earned)), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr)),
-        h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"), h("small", {}, "fem år")))))),
+    rows.length > 0 && h("section", { class: "board", "aria-label": "Hela serien" },
+      h("div", { class: "board-head", "aria-hidden": "true" },
+        ["#", "Namn", "Kurva", "Poäng", "Mot plan", "Fem år"].map((t) => h("span", {}, t))),
+      h("ol", { class: "people" }, rows.map(({ p, f, pr, o, series }, i) => {
+        const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
+          h("span", { class: "rank" }, String(i + 1)),
+          h("span", { class: "who" },
+            h("span", { class: `avatar${i < 3 ? ` m${i + 1}` : ""}`, "aria-hidden": "true" }, initials(p.name)),
+            h("span", {}, h("strong", {}, p.name),
+              h("small", {}, f.key === "none" ? "Ingen form än" : h("span", { class: `form-text form-${f.key}`, title: f.text }, `${f.icon} ${f.label}`)))),
+          sparkline(series),
+          h("span", { class: "hp" }, h("b", {}, counter(pr.earned)), h("small", {}, ` / ${pr.total}`)),
+          change(pr),
+          h("span", { class: "chance" }, h("b", {}, o ? pct(o.p) : "–"))));
+        li.style.setProperty("--i", i); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
+        return li;
+      })),
+      h("p", { class: "board-note" }, "Kurvan visar samlade hp termin för termin, den streckade linjen är planen med 30 hp per termin.")),
   ];
 }
 
