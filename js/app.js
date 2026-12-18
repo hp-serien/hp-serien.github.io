@@ -184,9 +184,37 @@ function placeIndicator() {
   set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
   fromIndicator = null;
 }
-addEventListener("resize", () => { placeIndicator(); fitBackdrop(); fitNames(); paintSky(); });
+addEventListener("resize", () => { placeIndicator(); placeNavMark(true); fitBackdrop(); fitNames(); paintSky(); });
 // Måtten beror på typsnittet, så de räknas om när typsnitten har laddats.
-document.fonts.ready.then(() => { placeIndicator(); fitBackdrop(); fitNames(); paintSky(); });
+document.fonts.ready.then(() => { placeIndicator(); placeNavMark(true); fitBackdrop(); fitNames(); paintSky(); });
+
+/**
+ * Strecket under den aktiva länken i sidhuvudet. Vid sidbyte sträcker det sig över till den nya länken: framkanten
+ * hinner först och bakkanten följer efter, så att strecket ser ut att dra sig över. Det ritas med translate och
+ * scaleX på ett element som är 1 px brett, så att grafikkortet kan sköta rörelsen.
+ */
+let navMark = null; // där strecket står nu: { x, w } i pixlar inom nav
+function placeNavMark(still = false) {
+  const nav = document.querySelector("nav");
+  const mark = nav?.querySelector(".nav-mark");
+  const link = nav?.querySelector("[aria-current]");
+  if (!mark || !link) return;
+  const W = 16;
+  const to = { x: link.offsetLeft + (link.offsetWidth - W) / 2, w: W };
+  const at = ({ x, w }) => `translateX(${x}px) scaleX(${w})`;
+  const from = navMark;
+  navMark = to;
+  mark.getAnimations().forEach((a) => a.cancel());
+  mark.style.setProperty("transform", at(to));
+  if (still || !from || from.x === to.x || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Mitt i rörelsen täcker strecket hela vägen mellan den gamla och den nya platsen.
+  const left = Math.min(from.x, to.x), right = Math.max(from.x + from.w, to.x + to.w);
+  mark.animate([
+    { transform: at(from) },
+    { transform: at({ x: left, w: right - left }), offset: 0.45 },
+    { transform: at(to) },
+  ], { duration: 600, easing: "cubic-bezier(.65, 0, .35, 1)" });
+}
 
 
 /** Slumptal som blir samma varje gång (mulberry32), så att himlen inte hoppar runt mellan besök. */
@@ -285,9 +313,33 @@ function paintSky() {
   sky.style.setProperty("width", `${W}px`);
   sky.style.setProperty("height", `${H}px`);
   document.body.prepend(sky);
+  placePlanet(H);
 }
 
-/** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
+/**
+ * Planeten under pallen täcker listan när sidan öppnas. När man börjar scrolla rullar täcket undan och listan lyfts
+ * fram (klassen sunk, övergångarna står i CSS), medan golvet ligger kvar under pallen. Här placeras täcket på
+ * horisonten. Om sidan knappt går att scrolla, så att täckets nederkant skulle synas, används inget täcke.
+ */
+function placePlanet(pageHeight) {
+  const stage = app.querySelector(".stage");
+  const globe = stage?.querySelector(".globe");
+  if (!globe) return;
+  const V = document.documentElement.clientHeight;
+  // Radien väljs så att horisonten ligger högst 30 px under pallens ytterhörn (pilhöjden är ungefär x² / 2R),
+  // men planeten är alltid bredare än skärmen.
+  const half = stage.querySelector(".podium").offsetWidth / 2;
+  stage.style.setProperty("--R", `${Math.round(Math.max(half * half / 60, document.documentElement.clientWidth * 0.9))}px`);
+  // Horisonten, räknat från scenens överkant: där pallen slutar.
+  stage.style.setProperty("--horizon", `${stage.querySelector(".arena").getBoundingClientRect().bottom - stage.getBoundingClientRect().top}px`);
+  // Hur långt man kan scrolla innan listans slut kommer upp på skärmen.
+  const room = Math.min(stage.getBoundingClientRect().bottom + scrollY - V, pageHeight - V);
+  stage.classList.toggle("still", room < 24);
+  stage.classList.toggle("sunk", scrollY > 4);
+}
+// Klassen byts bara när läget faktiskt ändras, så att scrollen inte räknar om stilen i onödan.
+addEventListener("scroll", () => app.querySelector(".stage")?.classList.toggle("sunk", scrollY > 4), { passive: true });
+
 /**
  * Namnen på pallen ska helst stå på en rad. Ett namn som är lite för långt krymper tills det får plats,
  * högst till 80 %. Är det längre än så bryts det mellan orden, och då krymper det bara om ett enskilt ord inte får plats.
@@ -313,7 +365,10 @@ function fitNames() {
     el.style.setProperty("white-space", "nowrap");
     if (el.scrollWidth > el.clientWidth) el.style.removeProperty("white-space");
   });
-}function fitBackdrop() {
+}
+
+/** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
+function fitBackdrop() {
   const text = app.querySelector(".backdrop");
   const board = app.querySelector(".board");
   if (!text || !board) return;
@@ -436,11 +491,23 @@ function margins(rows, program) {
 function standings(rows, program) {
   return [
     margins(rows, program),
-    h("div", { class: "arena" },
-      // Terminens namn stort och svagt bakom pallen.
-      h("span", { class: "backdrop", "aria-hidden": "true" }, M.termName(program.startYear, M.currentTerm(program.startYear))),
-      podium(rows.slice(0, 3))),
-    h("section", { class: "board", "aria-label": "Hela serien" },
+    h("div", { class: "stage" },
+      h("div", { class: "arena" },
+        // Terminens namn stort och svagt bakom pallen.
+        h("span", { class: "backdrop", "aria-hidden": "true" }, M.termName(program.startYear, M.currentTerm(program.startYear))),
+        // Planetens horisont: atmosfären bakom pallen och planetens golv framför stegens fötter,
+        // så att pallen står precis bortom horisonten.
+        h("div", { class: "haze", "aria-hidden": "true" }),
+        podium(rows.slice(0, 3)),
+        h("div", { class: "globe", "aria-hidden": "true" })),
+      // Täcket: en hel planet över listan tills man scrollar, se placePlanet().
+      h("div", { class: "globe cover", "aria-hidden": "true" }, h("span", { class: "horizon-cue" }, "Hela serien")),
+      board(rows)),
+  ];
+}
+
+function board(rows) {
+  return h("section", { class: "board", "aria-label": "Hela serien" },
       h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
         h("span", {}, `Poäng av ${fmt(rows[0].pr.expected)} hp`)),
       h("ol", { class: "people" }, rows.map(({ p, pr }, i) => {
@@ -454,8 +521,7 @@ function standings(rows, program) {
             h("b", {}, counter(pr.earned)), h("small", {}, ` / ${fmt(pr.expected)} hp`))));
         li.style.setProperty("--i", i); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
         return li;
-      }))),
-  ];
+      })));
 }
 
 function viewHome() {
@@ -1036,6 +1102,7 @@ function render() {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  placeNavMark();
   renderSync();
   document.title = route === "p" && state.profiles.find((x) => x.id === id && !state.locked)?.name
     ? `${state.profiles.find((x) => x.id === id).name} · HP Leaderboard` : "HP Leaderboard";
