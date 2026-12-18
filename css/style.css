@@ -203,10 +203,22 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .stage { --haze-a: 46%; --limb-a: 22%; }
 [data-theme=light] .stage { --haze-a: 42%; --limb-a: 18%; }
 @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .stage { --haze-a: 42%; --limb-a: 18%; } }
-.horizon-cue { position: absolute; top: calc(var(--lift) + 36px); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  font: 500 .8rem/1 var(--text); color: var(--muted); white-space: nowrap; transition: opacity .3s var(--ease); }
-.horizon-cue::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
-.stage .board { position: relative; z-index: 2; margin-top: 112px; } /* framför golvet */
+.horizon-cue { position: absolute; top: calc(var(--lift) + 32px); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 28px;
+  white-space: nowrap; transition: opacity .3s var(--ease); }
+.horizon-cue .more { display: flex; flex-direction: column; align-items: center; gap: 8px; font: 500 .8rem/1 var(--text); color: var(--muted); }
+.horizon-cue .more::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+/* Marken: plats 4–6 på planeten under pallen, som en låg pall utan steg. Samma sorts rundel som medaljerna, men neutral. */
+.ground { display: flex; justify-content: center; gap: 48px; margin: 0; padding: 0; list-style: none; }
+.ground li { display: flex; align-items: center; gap: 12px; }
+.ground li > span:last-child { display: flex; flex-direction: column; gap: 4px; }
+.ground strong { font: 600 .95rem/1.1 var(--display); color: var(--text); }
+.ground small { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rank-chip { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, transparent);
+  font: 600 .85rem/1 var(--display); color: var(--muted); }
+/* På solen i ljust läge är grått svårläst mot orange, så texten blir mörkare där. */
+[data-theme=light] .horizon-cue { --muted: #6b4a2a; --line: rgb(107 74 42 / .25); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .horizon-cue { --muted: #6b4a2a; --line: rgb(107 74 42 / .25); } }
+.stage > .below { position: relative; z-index: 2; margin-top: 112px; } /* framför golvet */
 /* Golvet tonar bort en bit under horisonten, så att planeten syns som en bakgrund bakom listans överkant. */
 .globe { -webkit-mask: linear-gradient(#000 calc(var(--lift) + 40px), transparent calc(var(--lift) + 360px)); mask: linear-gradient(#000 calc(var(--lift) + 40px), transparent calc(var(--lift) + 360px)); }
 /* Täcket: samma planet utan att tona bort, ovanför listan. Dess läge sätts i placePlanet(), eftersom det ligger utanför .arena. */
@@ -223,58 +235,53 @@ footer:not(:has(button:not([hidden]))) { display: none; }
      Bara translate och opacity, som grafikkortet sköter utan att måla om. */
   .stage:not(.still) .cover { transition: translate .9s var(--ease), opacity .4s linear .1s; }
   .stage:not(.still) .haze { transition: opacity .9s var(--ease); }
-  .stage:not(.still) .board { opacity: 0; translate: 0 48px; transition: translate .6s var(--ease), opacity .25s linear; }
-  :is(.stage.sunk, .stage:has(.board :focus-visible)):not(.still) .cover { translate: 0 56px; opacity: 0; transition: translate .9s var(--ease), opacity .6s linear; }
-  :is(.stage.sunk, .stage:has(.board :focus-visible)):not(.still) .haze { opacity: .7; }
-  :is(.stage.sunk, .stage:has(.board :focus-visible)):not(.still) .board { opacity: 1; translate: 0 0;
+  .stage:not(.still) > .below { opacity: 0; translate: 0 48px; transition: translate .6s var(--ease), opacity .25s linear; }
+  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .cover { translate: 0 56px; opacity: 0; transition: translate .9s var(--ease), opacity .6s linear; }
+  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .haze { opacity: .7; }
+  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) > .below { opacity: 1; translate: 0 0;
     transition: translate 1s var(--ease) .12s, opacity .5s linear .12s; }
   /* Listan lyfts fram av övergången ovan, så den vanliga öppningsanimationen behövs inte här. */
-  .animate .stage:not(.still) .board { animation: none; }
+  .animate .stage:not(.still) :is(.below, .below .board, .ov-card) { animation: none; }
   /* Stegen stiger upp bakom horisonten i stället för att avtäckas, eftersom täcket döljer dem tills de är framme. */
   .animate .stage:not(.still) .step { animation-name: surface; }
 }
-.cover, .stage .board { will-change: translate, opacity; }
+.cover, .stage > .below { will-change: translate, opacity; }
+
+/* Ett tentaresultat i översikten. */
+.feed-meta { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed-pass { color: var(--good); font-weight: 600; }
+.feed-fail { color: var(--bad); font-weight: 600; }
+.feed-text { font-size: .85rem; line-height: 1.4; color: var(--muted); }
+.feed-text b { font-weight: 600; color: var(--ink); }
+.feed-note { font-size: .72rem; color: var(--muted); font-style: italic; }
+
+/* Översikten under planeten. Listan står smal till vänster och korten till höger. */
+.overview { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.ov-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ov-card { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ov-feed { grid-row: span 2; }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.ov-head h2 { margin: 0; font: 500 .8rem/1.4 var(--text); color: var(--muted); }
+.ov-link { padding: 0; border: 0; background: none; font: 500 .8rem/1.4 var(--text); color: var(--accent); text-decoration: none; cursor: pointer; }
+.ov-link:hover { text-decoration: underline; }
+.ov-list { margin: 0; padding: 0; list-style: none; }
+.ov-list li { display: flex; flex-direction: column; gap: 4px; padding-block: 12px; }
+.ov-list li:first-child { padding-top: 0; }
+.ov-list li + li { border-top: 1px solid var(--line); }
+.ov-card .fact-big { font: 600 2rem/1.1 var(--num); font-variant-numeric: tabular-nums; }
+.ov-card strong { font: 500 .875rem/1.4 var(--text); color: var(--muted); }
+.ov-card p { margin: 4px 0 0; font-size: .9rem; line-height: 1.5; }
+.animate .ov-card { animation: enter .5s var(--ease) both .8s; }
+@media (max-width: 860px) {
+  .overview, .ov-side { grid-template-columns: minmax(0, 1fr); }
+  .ov-feed { grid-row: auto; }
+}
 
 /* Bakom pallen står terminens namn stort och svagt, som ett tryck på väggen. */
 .arena { position: relative; isolation: isolate; }
 .backdrop { position: absolute; left: 50%; bottom: 24px; z-index: -1; transform: translateX(-50%); pointer-events: none; user-select: none; white-space: nowrap;
   font: 600 clamp(6rem, 27vw, 24rem)/.8 var(--display); letter-spacing: -.03em; color: color-mix(in srgb, var(--ink) 6%, transparent); }
 
-/* Marginalerna på breda skärmar: fun facts som rullar uppåt till vänster och de senaste resultaten som glider nedåt
-   till höger, ovanpå stjärnhimlen. Banden syns tydligt hela tiden och lyfts bara lite vid hover. */
-.margins { display: none; }
-@media (min-width: 1360px) {
-  .margins { display: block; }
-  /* De följer med sidan när man scrollar, som stjärnhimlen, och slutar där innehållet slutar (--page-end sätts i paintSky). */
-  .belt, .side { position: absolute; top: 120px; height: calc(var(--page-end, 100vh) - 168px); width: min(260px, calc((100vw - 1040px) / 2 - 56px)); opacity: .82; transition: opacity .3s var(--ease); }
-  /* Framför planeten (täcket har z-index 3), så att korten glider förbi över horisonten i stället för att klippas av den. */
-  .belt, .side { z-index: 4; }
-  .belt { left: 28px; overflow: hidden;
-    -webkit-mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
-  .side { right: 28px; display: flex; flex-direction: column; justify-content: center; }
-  .belt:hover, .side:hover { opacity: .92; }
-  .belt:hover ul { animation-play-state: paused; }
-  .belt ul, .side ol { margin: 0; padding: 0; list-style: none; }
-  .belt ul { animation: belt-up 100s linear infinite; }
-  .belt li { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 95%, transparent); }
-  .belt-big { font: 600 1.5rem/1.1 var(--num); font-variant-numeric: tabular-nums; }
-  .belt strong { font: 500 .8rem/1.4 var(--text); color: var(--muted); }
-  .belt p { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  /* Högra marginalen: senaste resultaten glider långsamt nedåt, åt motsatt håll mot bandet och i halva farten. */
-  .feed { display: flex; flex-direction: column; gap: 12px; }
-  .feed-head { margin: 0; font: 500 .75rem/1.4 var(--text); color: var(--muted); }
-  .feed-track { flex: 1; min-height: 0; overflow: hidden;
-    -webkit-mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); }
-  .feed ul { margin: 0; padding: 0; list-style: none; animation: belt-up 200s linear infinite reverse; }
-  .feed:hover ul { animation-play-state: paused; }
-  .feed li { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-top: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
-  .feed-meta { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .feed-pass { color: var(--good); font-weight: 600; }
-  .feed-fail { color: var(--bad); font-weight: 600; }
-  .feed-text { font-size: .85rem; line-height: 1.4; color: var(--muted); }
-  .feed-text b { font-weight: 600; color: var(--ink); }
-  .feed-note { font-size: .72rem; color: var(--muted); font-style: italic; }
-}
 /* Stjärnhimmel bakom sidan, bara utanför listans kanter. Den följer med när man scrollar och ritas i paintSky(). */
 #art { position: absolute; top: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none;
   /* --l och --r är listans kanter (sätts i JS). Himlen tonar bort strax utanför dem och är tom emellan. */
@@ -318,7 +325,6 @@ footer:not(:has(button:not([hidden]))) { display: none; }
   95% { opacity: 1; }
   100% { opacity: 0; translate: -200px 90px; }
 }
-@keyframes belt-up { to { transform: translateY(-50%); } }
 
 
 
@@ -521,7 +527,6 @@ footer button { margin: 4px 8px 0 -8px; }
 .animate .step { animation: rise .7s var(--ease) both; animation-delay: calc(.35s + var(--d)); }
 .animate .who-top { animation: enter .5s var(--ease) both; animation-delay: calc(.65s + var(--d)); }
 .animate .board { animation: enter .5s var(--ease) both .7s; }
-.arrive .margins > * { animation: fade 1s var(--ease) both .9s; }
 .animate .fill, .animate .gap { transform-origin: left; animation: grow .6s var(--ease) both; animation-delay: .1s; }
 
 .animate .panel.from-right { animation: slide-right .3s var(--ease) backwards; }
@@ -546,7 +551,7 @@ footer button { margin: 4px 8px 0 -8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pop { animation-duration: .01s; animation-delay: 2s; }
-  .animate *, .arrive *, .arrive .home-head::before, .haze::after, .globe::before, .belt ul, .feed ul, #art *, .people li, .fact, .courses > li, .stat-course { animation: none !important; }
+  .animate *, .arrive *, .arrive .home-head::before, .haze::after, .globe::before, #art *, .people li, .fact, .courses > li, .stat-course { animation: none !important; }
   .tab-indicator, button { transition: none; }
 }
 
@@ -561,7 +566,13 @@ footer button { margin: 4px 8px 0 -8px; }
   .tabs button { padding: 6px 12px; }
   .podium { gap: 8px; margin: 32px auto 0; }
   .stage { --lift: 112px; }
-  .stage .board { margin-top: 88px; }
+  .stage > .below { margin-top: 88px; }
+  /* På smala skärmar står platserna som små pelare: rundeln överst och namnet under, så att tre får plats i bredd. */
+  .ground { gap: 16px; width: calc(100vw - 40px); }
+  .ground li { flex: 1 1 0; flex-direction: column; gap: 8px; text-align: center; min-width: 0; }
+  .ground li > span:last-child { align-items: center; }
+  .ground strong { font-size: .85rem; white-space: normal; }
+  .ground small { font-size: .72rem; }
   .place-1 { --h: 156px; }
   .place-2 { --h: 112px; }
   .place-3 { --h: 84px; }

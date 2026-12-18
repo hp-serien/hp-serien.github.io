@@ -233,12 +233,11 @@ function seeded(seed) {
  * Ritas om efter varje rendering, eftersom sidans höjd och terminsnamnets plats ändras.
  */
 function paintSky() {
-  // Banden och den gamla himlen får rätt storlek för den här sidan innan höjden mäts. Annars ärver en kort sida
-  // höjden från en lång sida man just lämnat, och botten blir för djup.
+  // Den gamla himlen tas bort innan höjden mäts. Annars ärver en kort sida höjden från en lång sida man just
+  // lämnat, och botten blir för djup.
   document.getElementById("art")?.remove();
   const main = app.getBoundingClientRect();
-  document.documentElement.style.setProperty("--page-end", `${main.bottom + scrollY}px`);
-  // body.offsetHeight räknar bara det vanliga innehållet. scrollHeight skulle även räkna med banden, himlen och
+  // body.offsetHeight räknar bara det vanliga innehållet. scrollHeight skulle även räkna med himlen och
   // element mitt i en animation, och då kan sidan ärva en djup botten från fliken man just lämnat.
   const W = document.documentElement.clientWidth;
   const H = Math.max(document.body.offsetHeight, document.documentElement.clientHeight);
@@ -370,7 +369,7 @@ function fitNames() {
 /** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
 function fitBackdrop() {
   const text = app.querySelector(".backdrop");
-  const board = app.querySelector(".board");
+  const board = app.querySelector(".stage > .below") ?? app.querySelector(".board");
   if (!text || !board) return;
   text.style.fontSize = "100px";
   text.style.fontSize = `${(100 * (board.offsetWidth + 48)) / text.offsetWidth}px`;
@@ -449,48 +448,28 @@ function funFacts(rows, program) {
   ];
 }
 
-/** Ett band med fun facts som rullar i en loop. Innehållet finns två gånger så att loopen inte hackar. */
-function belt(items) {
-  const card = ({ big, title, text }) => h("li", {}, h("span", { class: "belt-big" }, big), h("strong", {}, title), text && h("p", {}, text));
-  return h("div", { class: "belt" }, h("ul", {}, items.map(card), items.map(card)));
+/** Gruppens senaste n tentaresultat, nyast först. */
+function latest(rows, n) {
+  return rows.flatMap(({ p }) => M.written(M.attempts(programOf(p), p)).map((a) => ({ p, a })))
+    .sort((x, y) => y.a.date.localeCompare(x.a.date)).slice(0, n);
 }
 
-/**
- * Gruppens senaste tentaresultat som ett flöde som glider långsamt nedåt, nyast överst.
- * Ett rött "U" för kuggat och hp för klarat, med en kommentar när tentan var ovanligt svår eller lätt.
- */
-function feed(rows) {
+/** Ett tentaresultat i flödet: datum, hp eller U, vem och vilken kurs, och en kommentar om tentan var ovanlig. */
+function feedItem({ p, a }) {
   const day = (d) => new Date(d).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "");
-  const events = rows.flatMap(({ p }) => M.written(M.attempts(programOf(p), p)).map((a) => ({ p, a })))
-    .sort((x, y) => y.a.date.localeCompare(x.a.date)).slice(0, 24);
-  if (!events.length) return null;
-  const item = ({ p, a }) => {
-    const pass = a.result === "pass";
-    const hp = a.course.modules.find((m) => m.code === a.mod)?.hp;
-    const note = a.rate == null ? null
-      : pass && a.rate < 0.4 ? `Bara ${Math.round(a.rate * 100)} % klarade den`
-      : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)} % av alla klarade den` : null;
-    return h("li", {},
-      h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Klar") : "U")),
-      h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " klarade " : " kuggade ", a.course.name),
-      note && h("span", { class: "feed-note" }, note));
-  };
-  return h("div", { class: "side feed" }, h("p", { class: "feed-head" }, "Senaste resultaten"),
-    h("div", { class: "feed-track" }, h("ul", {}, events.map(item), events.map(item))));
-}
-
-/**
- * Det som fyller ut marginalerna på breda skärmar: fun facts som rullar till vänster, gruppens senaste tentaresultat som glider nedåt till höger.
- * Allt är dekoration ovanpå sådant som finns på sidan och under flikarna, så det är dolt för skärmläsare.
- */
-function margins(rows, program) {
-  const fun = facts(program, rows.map((r) => r.p));
-  return h("div", { class: "margins", "aria-hidden": "true" }, fun.length > 0 && belt(fun), feed(rows));
+  const pass = a.result === "pass";
+  const hp = a.course.modules.find((m) => m.code === a.mod)?.hp;
+  const note = a.rate == null ? null
+    : pass && a.rate < 0.4 ? `Bara ${Math.round(a.rate * 100)} % klarade den`
+    : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)} % av alla klarade den` : null;
+  return h("li", {},
+    h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Klar") : "U")),
+    h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " klarade " : " kuggade ", a.course.name),
+    note && h("span", { class: "feed-note" }, note));
 }
 
 function standings(rows, program) {
   return [
-    margins(rows, program),
     h("div", { class: "stage" },
       h("div", { class: "arena" },
         // Terminens namn stort och svagt bakom pallen.
@@ -500,10 +479,43 @@ function standings(rows, program) {
         h("div", { class: "haze", "aria-hidden": "true" }),
         podium(rows.slice(0, 3)),
         h("div", { class: "globe", "aria-hidden": "true" })),
-      // Täcket: en hel planet över listan tills man scrollar, se placePlanet().
-      h("div", { class: "globe cover", "aria-hidden": "true" }, h("span", { class: "horizon-cue" }, "Hela serien")),
-      board(rows)),
+      // Täcket: en hel planet över listan tills man scrollar, se placePlanet(). På det står resten av gruppen
+      // som en låg pall på marken, så att alla syns på första skärmen. Det är bara en bild av listan: länkarna
+      // finns i tabellen under, och skärmläsare läser den i stället.
+      h("div", { class: "globe cover", "aria-hidden": "true" },
+        h("div", { class: "horizon-cue" },
+          rows.length > 3 && h("ol", { class: "ground", start: "4" }, rows.slice(3, 6).map(({ p, pr }, i) =>
+            h("li", {}, h("span", { class: "rank-chip" }, String(i + 4)),
+              h("span", {}, h("strong", {}, p.name), h("small", {}, `${fmt(pr.earned)} / ${fmt(pr.expected)} hp`))))),
+          h("span", { class: "more" }, "Översikt"))),
+      h("div", { class: "below" }, overview(rows, program))),
   ];
+}
+
+/**
+ * Under planeten: en översikt av hela sidan. Listan står smal till vänster, och till höger gruppens senaste
+ * tentaresultat, en fun fact och ett smakprov från prognoserna, med länkar till resten.
+ */
+function overview(rows, program) {
+  const card = (cls, head, link, ...body) => h("section", { class: `ov-card ${cls}`, "aria-label": head },
+    h("div", { class: "ov-head" }, h("h2", {}, head), link), ...body);
+  const go = (key, text) => h("button", { type: "button", class: "ov-link", onclick: () => { scrollTo({ top: 0, behavior: "smooth" }); setTab(key); } }, text);
+
+  const events = latest(rows, 6);
+  const fun = facts(program, rows.map((r) => r.p))[0];
+  const list = rows.map((r) => ({ ...r, x: M.predict(programOf(r.p), r.p) }));
+  const first = list.filter((r) => r.x.finishName).sort((a, b) => a.x.finish - b.x.finish || b.x.pace - a.x.pace)[0];
+
+  return h("div", { class: "overview" },
+    board(rows),
+    h("div", { class: "ov-side" },
+      events.length > 0 && card("ov-feed", "Senaste resultaten", h("a", { class: "ov-link", href: "#/tentor" }, "Tentastatistik"),
+        h("ul", { class: "ov-list" }, events.map(feedItem))),
+      fun && card("ov-fact", "Fun fact", go("facts", "Alla"),
+        h("span", { class: "fact-big" }, fun.big), h("strong", {}, fun.title), fun.text && h("p", {}, fun.text)),
+      first && card("ov-fact", "Prognos", go("predict", "Alla"),
+        h("span", { class: "fact-big" }, first.x.finishName), h("strong", {}, "Först till examen"),
+        h("p", {}, `${first.p.name} blir klar först om takten håller.`))));
 }
 
 function board(rows) {
