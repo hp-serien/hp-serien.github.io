@@ -40,7 +40,7 @@ export async function decrypt(file, password) {
 export async function fetchPublished() {
   const r = await fetch(FILE, { cache: "no-store" });
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Kunde inte hämta profilerna (${r.status}).`);
+  if (!r.ok) throw new Error(`Could not load the profiles (${r.status}).`);
   return r.json();
 }
 
@@ -63,9 +63,9 @@ export async function checkToken(token) {
   const r = await fetch(`https://api.github.com/repos/${REPO}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store",
   });
-  if (r.status === 401) throw new Error("GitHub godkände inte nyckeln. Den kan vara felskriven eller ha gått ut.");
-  if (!r.ok) throw new Error(`GitHub svarade ${r.status}.`);
-  if (!(await r.json()).permissions?.push) throw new Error("Nyckeln hör till ett konto som inte får ändra sidan.");
+  if (r.status === 401) throw new Error("GitHub did not accept the token. It may be mistyped or expired.");
+  if (!r.ok) throw new Error(`GitHub answered ${r.status}.`);
+  if (!(await r.json()).permissions?.push) throw new Error("The token belongs to an account that may not change the site.");
 }
 
 /**
@@ -83,23 +83,23 @@ export async function publish({ profiles, base, password, currentPassword, token
     try {
       existing = await decrypt(JSON.parse(atob(remote.content.replace(/\s/g, ""))), currentPassword);
     } catch {
-      throw new Error("De publicerade profilerna går inte att låsa upp med ditt nuvarande lösenord. Ladda om sidan och lås upp först.");
+      throw new Error("The published profiles cannot be unlocked with your current password. Reload the page and unlock first.");
     }
     if (!force && existing.updatedAt !== base) {
-      throw Object.assign(new Error("Det finns en nyare publicerad version än den du utgick från."), { conflict: true });
+      throw Object.assign(new Error("There is a newer published version than the one you started from."), { conflict: true });
     }
   } else if (r.status === 401) {
-    throw new Error("GitHub godkände inte nyckeln. Den kan vara felskriven eller ha gått ut.");
+    throw new Error("GitHub did not accept the token. It may be mistyped or expired.");
   } else if (r.status !== 404) {
-    throw new Error(`GitHub svarade ${r.status}.`);
+    throw new Error(`GitHub answered ${r.status}.`);
   }
   const state = { updatedAt: new Date().toISOString(), profiles };
   const content = btoa(JSON.stringify(await encrypt(state, password)));
   const put = await fetch(API, {
     method: "PUT", headers, body: JSON.stringify({ message: "Uppdatera profiler", content, sha }),
   });
-  if (put.status === 409) throw new Error("Någon publicerade samtidigt. Försök igen.");
-  if (put.status === 403 || put.status === 404) throw new Error("Nyckeln saknar skrivrätt till repot. Den behöver Contents: Read and write.");
-  if (!put.ok) throw new Error(`GitHub svarade ${put.status}.`);
+  if (put.status === 409) throw new Error("Someone published at the same time. Try again.");
+  if (put.status === 403 || put.status === 404) throw new Error("The token has no write access to the repository. It needs Contents: Read and write.");
+  if (!put.ok) throw new Error(`GitHub answered ${put.status}.`);
   return state;
 }

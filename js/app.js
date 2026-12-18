@@ -29,8 +29,8 @@ function h(tag, props = {}, ...children) {
   el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
   return el;
 }
-const fmt = (n) => n.toLocaleString("sv-SE", { maximumFractionDigits: 1 });
-const pct = (p) => `${Math.round(p * 100)} %`;
+const fmt = (n) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const pct = (p) => `${Math.round(p * 100)}%`;
 const programOf = (p) => programs.get(p.program);
 
 function changed() {
@@ -52,7 +52,7 @@ function score(p, c, change) {
   if (!diff) return;
   toast.replaceChildren(h("div", { class: "pop" },
     h("b", {}, `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))} hp`),
-    h("span", {}, p.done[c.code] && !wasDone ? `${c.name} klar!` : c.name)));
+    h("span", {}, p.done[c.code] && !wasDone ? `${c.name} complete` : c.name)));
 }
 
 // ---------- Delar ----------
@@ -63,7 +63,7 @@ function formBadge(f) {
 
 /** Mätare med en ruta per läsår. Den ljusa delen är det som saknas fram till planen. */
 function progressBar(pr, big = false) {
-  const label = `${fmt(pr.earned)} av ${pr.total} hp, enligt plan ${fmt(pr.expected)} hp`;
+  const label = `${fmt(pr.earned)} of ${pr.total} hp, plan ${fmt(pr.expected)} hp`;
   const share = (hp) => Math.min(100, (hp / pr.total) * 100);
   const at = share(pr.expected);
   const mark = h("span", { class: "plan-mark" });
@@ -72,27 +72,27 @@ function progressBar(pr, big = false) {
     h("span", { class: "gap", width: `${at}%` }),
     h("span", { class: "fill", width: `${share(pr.earned)}%` }), mark);
   if (!big) return bar;
-  const plan = h("span", { class: "plan-label" }, `Planen ${fmt(pr.expected)} hp`);
+  const plan = h("span", { class: "plan-label" }, `Plan ${fmt(pr.expected)} hp`);
   plan.style.left = `${at}%`;
   plan.style.transform = `translateX(-${at}%)`;
   return h("div", { class: "meter" }, h("div", { class: "plan-row", "aria-hidden": "true" }, plan), bar,
     h("div", { class: "years", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map((y) =>
-      h("span", {}, `År ${y}`, h("small", {}, `${fmt((pr.total / 5) * y)} hp`)))));
+      h("span", {}, `Year ${y}`, h("small", {}, `${fmt((pr.total / 5) * y)} hp`)))));
 }
 
 function diffText(pr) {
-  if (Math.abs(pr.diff) < 0.5) return "I fas med planen";
-  return pr.diff > 0 ? `${fmt(pr.diff)} hp före planen` : `${fmt(-pr.diff)} hp efter planen`;
+  if (Math.abs(pr.diff) < 0.5) return "On plan";
+  return pr.diff > 0 ? `${fmt(pr.diff)} hp ahead of plan` : `${fmt(-pr.diff)} hp behind plan`;
 }
 
 /** Kryssruta i redigeringsläget, annars bara en markering. */
 function tick(props, partial = false) {
   if (canEdit()) return h("input", { type: "checkbox", indeterminate: partial, ...props });
-  const [cls, sign, text] = props.checked ? ["on", "✓", "klar"] : partial ? ["part", "–", "delvis klar"] : ["", "", "inte klar"];
+  const [cls, sign, text] = props.checked ? ["on", "✓", "done"] : partial ? ["part", "–", "partly done"] : ["", "", "not done"];
   return h("span", { class: `tick ${cls}`, role: "img", "aria-label": text }, sign);
 }
 
-const RESULTS = { pass: "Klarade", fail: "Kuggade", skip: "Skippade" };
+const RESULTS = { pass: "Passed", fail: "Failed", skip: "Skipped" };
 const ORDER = ["U", "3", "4", "5", "G", "VG"];
 
 function distribution(sitting) {
@@ -104,11 +104,11 @@ function distribution(sitting) {
 }
 
 const legend = () => h("p", { class: "legend" },
-  [["U", "U"], ["3", "3 eller G"], ["4", "4"], ["5", "5"]].map(([g, t]) => h("span", {}, h("i", { class: `g g-${g}` }), t)));
+  [["U", "U"], ["3", "3 or G"], ["4", "4"], ["5", "5"]].map(([g, t]) => h("span", {}, h("i", { class: `g g-${g}` }), t)));
 
 function dots(list) {
   return h("span", { class: "dots" }, list.slice(-8).map((a) => {
-    const text = `${a.course.name} ${a.date}: ${RESULTS[a.result]}${a.grade ? ` med ${a.grade}` : ""}`;
+    const text = `${a.course.name} ${a.date}: ${RESULTS[a.result]}${a.grade ? ` with ${a.grade}` : ""}`;
     return h("i", { class: `dot dot-${a.result}`, title: text, role: "img", "aria-label": text },
       { pass: "✓", fail: "✕", skip: "–" }[a.result]);
   }));
@@ -127,14 +127,15 @@ function initials(name) {
 
 /** De tre första på pallen. Ordningen i koden är 1, 2, 3; CSS ställer ettan i mitten. */
 function podium(top) {
-  return h("ol", { class: `podium n${top.length}`, "aria-label": "Pallen" }, top.map(({ p, pr, o }, i) =>
+  return h("ol", { class: `podium n${top.length}`, "aria-label": "Podium" }, top.map(({ p, pr, o }, i) =>
     h("li", { class: `place place-${i + 1}` },
-      h("a", { href: `#/p/${p.id}`, "aria-label": `${["Etta", "Tvåa", "Trea"][i]}: ${p.name}, ${fmt(pr.earned)} av ${fmt(pr.expected)} hp enligt planen, ${o ? pct(o.p) : "inga odds"} på fem år` },
+      h("a", { href: `#/p/${p.id}`, "aria-label": `${["First", "Second", "Third"][i]}: ${p.name}, ${fmt(pr.earned)} of ${fmt(pr.expected)} hp by plan, ${o ? `${pct(o.p)} chance to graduate in 5 years` : "no odds yet"}` },
         h("span", { class: "who-top", "aria-hidden": "true" },
           h("span", { class: "medal" }, String(i + 1)),
           h("strong", {}, p.name),
           h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${fmt(pr.expected)} hp`)),
-          h("small", {}, o ? `${pct(o.p)} på fem år` : "Inga odds än")),
+          // Chansen att ta examen på fem år, programmets planerade tid. På smala skärmar räcker "on time", annars bryts raden i tre.
+          h("small", {}, o ? [pct(o.p), h("span", { class: "odds-long" }, " chance to graduate in 5 years"), h("span", { class: "odds-short" }, " to graduate on time")] : "No odds yet")),
         h("span", { class: "step", "aria-hidden": "true" })))));
 }
 
@@ -160,10 +161,10 @@ function setTab(key) {
 }
 
 function tabs() {
-  return h("div", { class: "tabs", role: "group", "aria-label": "Visa", "data-tab": tab },
+  return h("div", { class: "tabs", role: "group", "aria-label": "View", "data-tab": tab },
     h("span", { class: "tab-indicator", "aria-hidden": "true" }),
     TABS.map((t) => t.soon
-      ? h("button", { type: "button", disabled: true, title: "Kommer snart" }, t.label)
+      ? h("button", { type: "button", disabled: true, title: "Coming soon" }, t.label)
       : h("button", {
         type: "button", "aria-pressed": String(t.key === tab), "data-focus": `tab-${t.key}`, onclick: () => setTab(t.key),
       }, t.label)));
@@ -184,9 +185,9 @@ function placeIndicator() {
   set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
   fromIndicator = null;
 }
-addEventListener("resize", () => { placeIndicator(); placeNavMark(true); fitBackdrop(); fitNames(); paintSky(); });
+addEventListener("resize", () => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
 // Måtten beror på typsnittet, så de räknas om när typsnitten har laddats.
-document.fonts.ready.then(() => { placeIndicator(); placeNavMark(true); fitBackdrop(); fitNames(); paintSky(); });
+document.fonts.ready.then(() => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
 
 /**
  * Strecket under den aktiva länken i sidhuvudet. Vid sidbyte sträcker det sig över till den nya länken: framkanten
@@ -247,12 +248,9 @@ function paintSky() {
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     return e;
   };
-  // Fri yta: terminsnamnet bakom pallen plus lite luft, i sidans koordinater.
-  const text = app.querySelector(".backdrop")?.getBoundingClientRect();
-  const free = text && { l: text.left - 48, r: text.right + 48, t: text.top + scrollY - 48, b: text.bottom + scrollY + 48 };
   // Mittkolumnen: innehållets kanter (samma som listans), plus lite luft. Där ritas ingenting.
   const col = { l: main.left + 20 - 24, r: main.right - 20 + 24 };
-  const inFree = (x, y) => (x > col.l && x < col.r) || (free && x > free.l && x < free.r && y > free.t && y < free.b);
+  const inFree = (x) => x > col.l && x < col.r;
   const crosses = (a, b) => [0.25, 0.5, 0.75].some((k) => inFree(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k));
 
   const rnd = seeded(2024);
@@ -366,15 +364,6 @@ function fitNames() {
   });
 }
 
-/** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
-function fitBackdrop() {
-  const text = app.querySelector(".backdrop");
-  const board = app.querySelector(".stage > .below") ?? app.querySelector(".board");
-  if (!text || !board) return;
-  text.style.fontSize = "100px";
-  text.style.fontSize = `${(100 * (board.offsetWidth + 48)) / text.offsetWidth}px`;
-}
-
 const ARROWS = { up: "↗", down: "↘", flat: "→" };
 
 /** Ett kort med en stor siffra, för prognosernas höjdpunkter och för fun facts. */
@@ -383,7 +372,7 @@ function factCard({ big, title, text, who }, i) {
     h("span", { class: "fact-big" }, big),
     h("strong", {}, title),
     h("p", {}, text),
-    who && h("a", { href: `#/p/${who.id}` }, `Till ${who.name}`));
+    who && h("a", { href: `#/p/${who.id}` }, `See ${who.name}`));
   li.style.setProperty("--i", i);
   return li;
 }
@@ -400,43 +389,43 @@ function predictions(rows, program) {
   const last = [...list].sort((a, b) => (b.x.finish ?? 99) - (a.x.finish ?? 99))[0];
   const hot = [...list].sort((a, b) => b.x.recent - a.x.recent)[0];
   const highlights = [
-    first && { big: first.x.finishName, title: "Först till examen", who: first.p,
-      text: `${first.p.name} blir klar först om takten håller, ${first.x.late ? `${first.x.late} ${first.x.late === 1 ? "termin" : "terminer"} efter planen` : "i tid enligt planen"}.` },
+    first && { big: first.x.finishName, title: "First to graduate", who: first.p,
+      text: `${first.p.name} graduates first at the current pace, ${first.x.late ? `${first.x.late} ${first.x.late === 1 ? "term" : "terms"} behind plan` : "on schedule"}.` },
     climb && climb.now > climb.next
-      ? { big: `▲ ${climb.now - climb.next}`, title: "Klättrar mest", who: climb.p,
-        text: `${climb.p.name} går från plats ${climb.now} till plats ${climb.next} när terminen är slut.` }
-      : last && { big: last.x.finishName ?? "Långt bort", title: "Längst kvar", who: last.p,
+      ? { big: `▲ ${climb.now - climb.next}`, title: "Biggest climber", who: climb.p,
+        text: `${climb.p.name} goes from place ${climb.now} to place ${climb.next} by the end of the term.` }
+      : last && { big: last.x.finishName ?? "Far off", title: "Furthest to go", who: last.p,
         text: last.x.finishName
-          ? `${last.p.name} blir klar ${last.x.late ? `${last.x.late} ${last.x.late === 1 ? "termin" : "terminer"} efter planen` : "i tid"} om takten håller. Ingen byter plats den här terminen.`
-          : `Med nuvarande takt dröjer examen för ${last.p.name} länge. Ingen byter plats den här terminen.` },
-    hot && { big: `${fmt(Math.round(hot.x.recent))} hp`, title: "Högst takt", who: hot.p,
-      text: `${hot.p.name} har tagit ${fmt(Math.round(hot.x.recent))} hp per termin de senaste två terminerna.` },
+          ? `${last.p.name} graduates ${last.x.late ? `${last.x.late} ${last.x.late === 1 ? "term" : "terms"} behind plan` : "on time"} at the current pace. Nobody changes places this term.`
+          : `At the current pace, ${last.p.name} is a long way from graduating. Nobody changes places this term.` },
+    hot && { big: `${fmt(Math.round(hot.x.recent))} hp`, title: "Fastest pace", who: hot.p,
+      text: `${hot.p.name} has earned ${fmt(Math.round(hot.x.recent))} hp per term over the last two terms.` },
   ].filter(Boolean);
 
   return [
-    h("ul", { class: "facts three", "aria-label": "Höjdpunkter" }, highlights.map(factCard)),
-    h("section", { class: "board predict", "aria-label": "Prognos" },
-      h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
-        h("span", {}, `Efter ${M.termName(program.startYear, now)}`)),
+    h("ul", { class: "facts three", "aria-label": "Highlights" }, highlights.map(factCard)),
+    h("section", { class: "board predict", "aria-label": "Forecast" },
+      h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Name"),
+        h("span", {}, `After ${M.termName(program.startYear, now)}`)),
       h("ol", { class: "people" }, list.map(({ p, x, now: was, next }, i) => {
         const move = was - next;
         const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
           h("span", { class: "rank" }, String(next),
-            move !== 0 && h("small", { class: `move ${move > 0 ? "up" : "down"}`, title: `Plats ${was} nu` },
+            move !== 0 && h("small", { class: `move ${move > 0 ? "up" : "down"}`, title: `Place ${was} now` },
               move > 0 ? `▲${move}` : `▼${-move}`)),
           h("span", { class: "who" },
             h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
             h("span", { class: "who-text" }, h("strong", {}, p.name),
-              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/termin`,
+              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/term`,
                 x.form.key === "none" ? "" : ` · ${x.form.icon} ${x.form.label}`))),
           h("span", { class: "hp" },
             h("b", {}, "≈ ", counter(Math.round(x.endOfTerm))), h("small", {}, " hp"),
             h("small", { class: `finish${x.late ? " late" : ""}` },
-              !x.finish ? "Examen okänd" : x.finishName ? `Examen ${x.finishName}` : "Examen långt bort"))));
+              !x.finish ? "Graduation unknown" : x.finishName ? `Graduates ${x.finishName}` : "Graduation far off"))));
         li.style.setProperty("--i", i);
         return li;
       }))),
-    h("p", { class: "fine" }, "Takten blandar de två senaste terminerna med hela tiden hittills, och formen drar upp eller ner. Det är en lekmodell, ingen riktig prognos."),
+    h("p", { class: "fine" }, "The pace mixes the last two terms with the whole time so far, and form pulls it up or down. It is a toy model, not a real forecast."),
   ];
 }
 
@@ -444,7 +433,7 @@ function funFacts(rows, program) {
   const list = facts(program, rows.map((r) => r.p));
   return [
     h("ul", { class: "facts", "aria-label": "Fun facts" }, list.map(factCard)),
-    h("p", { class: "fine" }, "Räknat på tentorna som gruppen har fyllt i och på statistiken för alla som skrivit. Fler fakta dyker upp när det finns mer att räkna på."),
+    h("p", { class: "fine" }, "Based on the exams the group has filled in and on the statistics for everyone who sat them. More facts show up when there is more to count."),
   ];
 }
 
@@ -456,15 +445,15 @@ function latest(rows, n) {
 
 /** Ett tentaresultat i flödet: datum, hp eller U, vem och vilken kurs, och en kommentar om tentan var ovanlig. */
 function feedItem({ p, a }) {
-  const day = (d) => new Date(d).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "");
+  const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const pass = a.result === "pass";
   const hp = a.course.modules.find((m) => m.code === a.mod)?.hp;
   const note = a.rate == null ? null
-    : pass && a.rate < 0.4 ? `Bara ${Math.round(a.rate * 100)} % klarade den`
-    : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)} % av alla klarade den` : null;
+    : pass && a.rate < 0.4 ? `Only ${Math.round(a.rate * 100)}% passed it`
+    : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)}% of everyone passed it` : null;
   return h("li", {},
-    h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Klar") : "U")),
-    h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " klarade " : " kuggade ", a.course.name),
+    h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Passed") : "U")),
+    h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " passed " : " failed ", a.course.name),
     note && h("span", { class: "feed-note" }, note));
 }
 
@@ -472,8 +461,6 @@ function standings(rows, program) {
   return [
     h("div", { class: "stage" },
       h("div", { class: "arena" },
-        // Terminens namn stort och svagt bakom pallen.
-        h("span", { class: "backdrop", "aria-hidden": "true" }, M.termName(program.startYear, M.currentTerm(program.startYear))),
         // Planetens horisont: atmosfären bakom pallen och planetens golv framför stegens fötter,
         // så att pallen står precis bortom horisonten.
         h("div", { class: "haze", "aria-hidden": "true" }),
@@ -486,8 +473,8 @@ function standings(rows, program) {
         h("div", { class: "horizon-cue" },
           rows.length > 3 && h("ol", { class: "ground", start: "4" }, rows.slice(3, 6).map(({ p, pr }, i) =>
             h("li", {}, h("span", { class: "rank-chip" }, String(i + 4)),
-              h("span", {}, h("strong", {}, p.name), h("small", {}, `${fmt(pr.earned)} / ${fmt(pr.expected)} hp`))))),
-          h("span", { class: "more" }, "Översikt"))),
+              h("span", {}, h("strong", {}, p.name), h("small", {}, pr.earned ? `${fmt(pr.earned)} / ${fmt(pr.expected)} hp` : "No results yet"))))),
+          h("span", { class: "more" }, "Overview"))),
       h("div", { class: "below" }, overview(rows, program))),
   ];
 }
@@ -509,19 +496,19 @@ function overview(rows, program) {
   return h("div", { class: "overview" },
     board(rows),
     h("div", { class: "ov-side" },
-      events.length > 0 && card("ov-feed", "Senaste resultaten", h("a", { class: "ov-link", href: "#/tentor" }, "Tentastatistik"),
+      events.length > 0 && card("ov-feed", "Latest results", h("a", { class: "ov-link", href: "#/tentor" }, "Exam stats"),
         h("ul", { class: "ov-list" }, events.map(feedItem))),
-      fun && card("ov-fact", "Fun fact", go("facts", "Alla"),
+      fun && card("ov-fact", "Fun fact", go("facts", "All"),
         h("span", { class: "fact-big" }, fun.big), h("strong", {}, fun.title), fun.text && h("p", {}, fun.text)),
-      first && card("ov-fact", "Prognos", go("predict", "Alla"),
-        h("span", { class: "fact-big" }, first.x.finishName), h("strong", {}, "Först till examen"),
-        h("p", {}, `${first.p.name} blir klar först om takten håller.`))));
+      first && card("ov-fact", "Forecast", go("predict", "All"),
+        h("span", { class: "fact-big" }, first.x.finishName), h("strong", {}, "First to graduate"),
+        h("p", {}, `${first.p.name} graduates first at the current pace.`))));
 }
 
 function board(rows) {
-  return h("section", { class: "board", "aria-label": "Hela serien" },
-      h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Namn"),
-        h("span", {}, `Poäng av ${fmt(rows[0].pr.expected)} hp`)),
+  return h("section", { class: "board", "aria-label": "Full standings" },
+      h("div", { class: "board-head", "aria-hidden": "true" }, h("span", {}, "#"), h("span", {}, "Name"),
+        h("span", {}, `Out of ${fmt(rows[0].pr.expected)} hp`)),
       h("ol", { class: "people" }, rows.map(({ p, pr }, i) => {
         const li = h("li", {}, h("a", { href: `#/p/${p.id}` },
           h("span", { class: "rank" }, String(i + 1)),
@@ -529,8 +516,10 @@ function board(rows) {
             h("span", { class: `avatar${i < 3 ? ` m${i + 1}` : ""}`, "aria-hidden": "true" }, initials(p.name)),
             h("strong", {}, p.name)),
           // Jämförs med hur mycket man borde ha enligt planen just nu, inte med examens 300 hp.
-          h("span", { class: "hp", title: `Enligt planen ${fmt(pr.expected)} hp hittills` },
-            h("b", {}, counter(pr.earned)), h("small", {}, ` / ${fmt(pr.expected)} hp`))));
+          // Noll hp betyder nästan alltid att intygen inte är inlästa än, inte att personen inte har klarat något.
+          pr.earned ? h("span", { class: "hp", title: `${fmt(pr.expected)} hp by now according to plan` },
+            h("b", {}, counter(pr.earned)), h("small", {}, ` / ${fmt(pr.expected)} hp`))
+            : h("span", { class: "hp none" }, "No results yet")));
         li.style.setProperty("--i", i); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
         return li;
       })));
@@ -548,20 +537,20 @@ function viewHome() {
     })
     .sort((a, b) => b.pr.earned - a.pr.earned || a.p.name.localeCompare(b.p.name, "sv"));
   const panel = h("div", { class: `panel${slide ? ` from-${slide}` : ""}` },
-    !rows.length ? h("p", { class: "empty" }, "Inga profiler än.")
+    !rows.length ? h("p", { class: "empty" }, "No profiles yet.")
       : tab === "predict" ? predictions(rows, program) : tab === "facts" ? funFacts(rows, program) : standings(rows, program));
   slide = null;
 
   return [
     h("div", { class: "home-head" },
       h("h1", {}, "HP Leaderboard"),
-      h("p", { class: "muted" }, `Termin ${now} av 10, ${M.termName(program.startYear, now)}`,
-        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "personer"}` : "",
-        " · ", h("span", { class: "nowrap" }, "Slutar om ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} d`))),
+      h("p", { class: "muted" }, `Term ${now} of 10, ${M.termName(program.startYear, now)}`,
+        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "people"}` : "",
+        " · ", h("span", { class: "nowrap" }, "Ends in ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} days`))),
       h("div", { class: "controls" }, tabs(),
-        canEdit() && h("button", { onclick: () => importDialog() }, "Läs in intyg"),
-        canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "Ny profil"))),
-    !state.file && h("p", { class: "note" }, "Inget är publicerat än."),
+        canEdit() && h("button", { onclick: () => importDialog() }, "Import certificate"),
+        canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "New profile"))),
+    !state.file && h("p", { class: "note" }, "Nothing is published yet."),
     panel,
   ];
 }
@@ -569,26 +558,26 @@ function viewHome() {
 function viewLocked() {
   const input = h("input", { type: "password", id: "pw", autocomplete: "current-password", required: true });
   const error = h("p", { class: "error", role: "alert" },
-    state.badInvite ? "Inloggningslänken fungerar inte. Be om en ny eller skriv lösenordet." : "");
+    state.badInvite ? "The sign-in link does not work. Ask for a new one or type the password." : "");
   return h("form", {
     class: "lock",
     onsubmit: async (e) => {
       e.preventDefault();
       error.textContent = "";
       if (await unlock(input.value)) { S.rememberPassword(input.value); render(); }
-      else { error.textContent = "Fel lösenord. Försök igen."; input.select(); }
+      else { error.textContent = "Wrong password. Try again."; input.select(); }
     },
   },
-  h("h1", {}, "Profilerna är låsta"),
-  h("p", {}, "Skriv gruppens lösenord. Webbläsaren kommer ihåg det till nästa gång."),
-  h("label", { for: "pw" }, "Lösenord"), input, error,
-  h("button", { class: "primary" }, "Lås upp"));
+  h("h1", {}, "The profiles are locked"),
+  h("p", {}, "Type the group password. Your browser remembers it for next time."),
+  h("label", { for: "pw" }, "Password"), input, error,
+  h("button", { class: "primary" }, "Unlock"));
 }
 
 function viewProfile(id) {
   if (state.locked) return viewLocked();
   const p = state.profiles.find((x) => x.id === id);
-  if (!p) return [h("h1", {}, "Profilen finns inte"), h("p", {}, h("a", { href: "#/" }, "Till listan"))];
+  if (!p) return [h("h1", {}, "Profile not found"), h("p", {}, h("a", { href: "#/" }, "Back to the leaderboard"))];
   const program = programOf(p);
   const pr = M.progress(program, p);
   const list = M.attempts(program, p);
@@ -597,25 +586,25 @@ function viewProfile(id) {
   const now = M.currentTerm(program.startYear);
   const passed = list.filter((a) => a.result === "pass").length;
   const written = M.written(list).length;
-  const decimal = (x) => x.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const decimal = (x) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return [
     h("div", { class: "head" },
-      h("div", {}, h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Topplistan")), h("h1", {}, p.name),
-        h("p", { class: "muted" }, `${program.name} · började ${program.startYear} · termin ${now}`)),
+      h("div", {}, h("p", { class: "crumb" }, h("a", { href: "#/" }, "← Leaderboard")), h("h1", {}, p.name),
+        h("p", { class: "muted" }, `${program.name} · started ${program.startYear} · term ${now}`)),
       canEdit() && h("div", { class: "head-actions" },
-        h("button", { onclick: () => importDialog(p) }, "Läs in intyg"),
-        h("button", { onclick: () => editProfileDialog(p) }, "Redigera"))),
-    h("section", { class: "summary", "aria-label": "Sammanfattning" },
-      h("div", {}, h("h2", {}, "Poäng"),
-        h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` av ${pr.total} hp`)), progressBar(pr, true),
-        h("p", {}, `${diffText(pr)}. ${fmt(Math.max(0, pr.total - pr.earned))} hp kvar till examen.`,
-          pr.extra ? ` Dessutom ${fmt(pr.extra)} hp frivilligt.` : "")),
+        h("button", { onclick: () => importDialog(p) }, "Import certificate"),
+        h("button", { onclick: () => editProfileDialog(p) }, "Edit"))),
+    h("section", { class: "summary", "aria-label": "Summary" },
+      h("div", {}, h("h2", {}, "Credits"),
+        h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` of ${pr.total} hp`)), progressBar(pr, true),
+        h("p", {}, `${diffText(pr)}. ${fmt(Math.max(0, pr.total - pr.earned))} hp left to graduate.`,
+          pr.extra ? ` Plus ${fmt(pr.extra)} optional hp.` : "")),
       h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(M.written(list)),
-        h("p", {}, f.text, written ? ` Klarat ${passed} av ${written} skrivna tentor.` : "")),
-      h("div", {}, h("h2", {}, "Klar på fem år"),
+        h("p", {}, f.text, written ? ` Passed ${passed} of ${written} exams sat.` : "")),
+      h("div", {}, h("h2", {}, "Graduating in 5 years"),
         h("p", { class: "big" }, o ? pct(o.p) : "–", o && h("small", {}, ` odds ${decimal(1 / o.p)}`)),
-        h("p", {}, o ? "En lekfull uppskattning från takt, släpande kurser och form." : "Oddsen visas när det finns klarade kurser."))),
+        h("p", {}, o ? "A playful estimate from pace, lagging courses and form." : "The odds show up once there are passed courses."))),
     Array.from({ length: 10 }, (_, i) => termSection(program, p, i + 1, now)),
   ];
 }
@@ -628,10 +617,10 @@ function termSection(program, p, t, now) {
   const electives = program.courses.some((c) => M.isElective(c) && t in c.terms);
   return h("section", { class: total && done >= total ? "term cleared" : "term" },
     h("div", { class: "term-head" },
-      h("h2", {}, `Termin ${t} `, h("small", {}, M.termName(program.startYear, t), t === now ? " · nu" : "")),
-      h("span", { class: "muted" }, `${fmt(done)} av ${fmt(total)} hp`)),
+      h("h2", {}, `Term ${t} `, h("small", {}, M.termName(program.startYear, t), t === now ? " · now" : "")),
+      h("span", { class: "muted" }, `${fmt(done)} of ${fmt(total)} hp`)),
     courses.length ? h("ul", { class: "courses" }, courses.map((c) => courseRow(program, p, c))) : null,
-    electives && canEdit() && h("button", { class: "quiet", onclick: () => electiveDialog(program, p, t) }, "Lägg till valbar kurs"));
+    electives && canEdit() && h("button", { class: "quiet", onclick: () => electiveDialog(program, p, t) }, "Add elective"));
 }
 
 function courseRow(program, p, c) {
@@ -641,12 +630,12 @@ function courseRow(program, p, c) {
   const mine = M.attempts(program, p).filter((a) => a.code === c.code);
   const canOpen = c.modules.length > 1 || c.exams.length > 0 || M.isElective(c);
   const isOpen = canOpen && open.has(id);
-  const text = [c.name, h("small", {}, c.code, c.vof === "F" ? " · frivillig" : "")];
+  const text = [c.name, h("small", {}, c.code, c.vof === "F" ? " · optional" : "")];
   return h("li", { class: done ? "done" : earned ? "partial" : "" },
     h("div", { class: "course" },
       tick({
         id: `c-${c.code}`, checked: done,
-        "aria-label": `Hela ${c.name} klar`, title: "Hela kursen klar", "data-focus": `done-${c.code}`,
+        "aria-label": `All of ${c.name} done`, title: "Whole course done", "data-focus": `done-${c.code}`,
         onchange: (e) => score(p, c, () => M.setCourse(c, p, e.target.checked)),
       }, !done && earned > 0),
       canOpen
@@ -657,10 +646,10 @@ function courseRow(program, p, c) {
         : h("label", { class: "name", for: `c-${c.code}` }, text),
       dots(mine),
       courseBar(c, p),
-      h("span", { class: "hp-cell" }, done || !earned ? `${fmt(c.hp)} hp` : `${fmt(earned)} av ${fmt(c.hp)} hp`)),
+      h("span", { class: "hp-cell" }, done || !earned ? `${fmt(c.hp)} hp` : `${fmt(earned)} of ${fmt(c.hp)} hp`)),
     isOpen && h("div", { class: "inside" },
       moduleList(p, c),
-      c.exams.length > 0 && [h("div", { class: "exam-head" }, h("h3", {}, "Tentor"), legend()),
+      c.exams.length > 0 && [h("div", { class: "exam-head" }, h("h3", {}, "Exams"), legend()),
         c.exams.map((m) => examModule(program, p, c, m, M.termFor(c, p)))],
       M.isElective(c) && canEdit() && removeElective(p, c)));
 }
@@ -680,7 +669,7 @@ function moduleList(p, c) {
   const covered = M.coveredModules(c, p);
   return h("ul", { class: "modules" }, c.modules.map((m) => {
     const by = !ticked.has(m.code) && covered.has(m.code) && c.modules.find((x) => x.replaces?.includes(m.code));
-    const note = by ? ` · ersatt av ${by.code}` : m.replaces ? ` · ersätter ${m.replaces.join(" och ")}` : "";
+    const note = by ? ` · replaced by ${by.code}` : m.replaces ? ` · replaces ${m.replaces.join(" and ")}` : "";
     return h("li", {}, h("label", {},
       tick({
         checked: covered.has(m.code), disabled: !!by, "data-focus": `mod-${c.code}-${m.code}`,
@@ -699,7 +688,7 @@ const removeElective = (p, c) => h("button", {
     for (const k of Object.keys(p.attempts)) if (k.startsWith(`${c.code}|`)) delete p.attempts[k];
     changed();
   },
-}, "Ta bort kursen från profilen");
+}, "Remove the course from the profile");
 
 function examModule(program, p, c, m, t) {
   const from = M.termStart(program.startYear, t);
@@ -711,12 +700,12 @@ function examModule(program, p, c, m, t) {
     .filter(([code, mod, date]) => code === c.code && mod === m.code && !knownDates.has(date))
     .map(([, , date]) => ({ date, grades: {} }));
   const rows = [...known, ...manual].sort((a, b) => a.date.localeCompare(b.date));
-  const dateInput = h("input", { type: "date", max: M.today(), "aria-label": "Datum för annat tillfälle" });
+  const dateInput = h("input", { type: "date", max: M.today(), "aria-label": "Date of another sitting" });
   return h("div", { class: "module" },
     h("h4", {}, m.name, " ", h("small", {}, m.code)),
     rows.length
       ? h("ul", {}, rows.map((s) => sittingRow(p, c, m, s)))
-      : h("p", { class: "muted" }, "Inga tillfällen med resultat än sedan kursen började."),
+      : h("p", { class: "muted" }, "No sittings with results since the course started."),
     canEdit() && h("div", { class: "add-date" }, dateInput,
       h("button", {
         class: "quiet",
@@ -725,7 +714,7 @@ function examModule(program, p, c, m, t) {
           if (M.attemptKey(c.code, m.code, dateInput.value) in p.attempts) return;
           score(p, c, () => M.setAttempt(c, p, m, dateInput.value, { result: "pass" }));
         },
-      }, "Lägg till annat datum")));
+      }, "Add another date")));
 }
 
 function sittingRow(p, c, m, s) {
@@ -736,18 +725,18 @@ function sittingRow(p, c, m, s) {
   const graded = m.sittings.some((x) => x.grades["3"] || x.grades["4"] || x.grades["5"]);
   return h("li", { class: "sitting" },
     h("time", { datetime: s.date }, s.date),
-    n ? h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} klarade av ${n}`))
-      : h("div", { class: "stat" }, h("small", {}, "Ingen statistik")),
-    !canEdit() ? a && h("span", { class: `result r-${a.result}` }, RESULTS[a.result], a.grade ? ` med ${a.grade}` : "")
-      : h("div", { class: "choice", role: "group", "aria-label": `Resultat ${s.date}` },
+    n ? h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} of ${n} passed`))
+      : h("div", { class: "stat" }, h("small", {}, "No statistics")),
+    !canEdit() ? a && h("span", { class: `result r-${a.result}` }, RESULTS[a.result], a.grade ? ` with ${a.grade}` : "")
+      : h("div", { class: "choice", role: "group", "aria-label": `Result ${s.date}` },
       ["skip", "fail", "pass"].map((r) => h("button", {
         class: `c-${r}`, "aria-pressed": String(a?.result === r), "data-focus": `${key}-${r}`,
         onclick: () => set(a?.result === r ? null : { result: r }),
       }, RESULTS[r])),
       a?.result === "pass" && graded && h("select", {
-        "aria-label": "Betyg", "data-focus": `${key}-grade`,
+        "aria-label": "Grade", "data-focus": `${key}-grade`,
         onchange: (e) => set(e.target.value ? { result: "pass", grade: e.target.value } : { result: "pass" }),
-      }, ["", "3", "4", "5"].map((g) => h("option", { value: g, selected: (a.grade ?? "") === g }, g || "Betyg")))));
+      }, ["", "3", "4", "5"].map((g) => h("option", { value: g, selected: (a.grade ?? "") === g }, g || "Grade")))));
 }
 
 let search = "";
@@ -759,14 +748,14 @@ function viewExams() {
     const hits = program.courses
       .filter((c) => c.exams.length && (q ? `${c.code} ${c.name}`.toLowerCase().includes(q) : c.vof === "O"))
       .sort((a, b) => M.firstTerm(a) - M.firstTerm(b) || a.code.localeCompare(b.code));
-    results.replaceChildren(...(hits.length ? hits.map(statCourse) : [h("p", { class: "empty" }, "Ingen kurs med tentastatistik matchar.")]));
+    results.replaceChildren(...(hits.length ? hits.map(statCourse) : [h("p", { class: "empty" }, "No course with exam statistics matches.")]));
   };
   draw();
   return [
-    h("div", { class: "head" }, h("div", {}, h("h1", {}, "Tentastatistik"),
-      h("p", { class: "muted" }, `Alla tillfällen sedan ${program.startYear}. Sök för att även se valbara kurser.`))),
+    h("div", { class: "head" }, h("div", {}, h("h1", {}, "Exam stats"),
+      h("p", { class: "muted" }, `Every sitting since ${program.startYear}. Search to include electives.`))),
     h("input", {
-      type: "search", class: "search", placeholder: "Kurskod eller namn", "aria-label": "Sök kurs", value: search,
+      type: "search", class: "search", placeholder: "Course code or name", "aria-label": "Search courses", value: search,
       oninput: (e) => { search = e.target.value; draw(); },
     }),
     legend(), results,
@@ -778,12 +767,12 @@ function statCourse(c) {
   const n = all.reduce((s, x) => s + M.gradeCount(x), 0);
   const failed = all.reduce((s, x) => s + (x.grades.U ?? 0), 0);
   return h("details", { class: "stat-course" },
-    h("summary", {}, h("span", { class: "name" }, c.name, h("small", {}, `${c.code} · termin ${M.firstTerm(c)}`)),
-      h("span", {}, h("b", {}, pct(1 - failed / n)), " klarar")),
+    h("summary", {}, h("span", { class: "name" }, c.name, h("small", {}, `${c.code} · term ${M.firstTerm(c)}`)),
+      h("span", {}, h("b", {}, pct(1 - failed / n)), " pass")),
     c.exams.map((m) => h("div", { class: "module" }, h("h3", {}, m.name, " ", h("small", {}, m.code)),
       h("ul", {}, m.sittings.map((s) => h("li", { class: "sitting" }, h("time", {}, s.date),
-        h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} klarade av ${M.gradeCount(s)}`))))))),
-    h("p", {}, h("a", { href: `https://studieinfo.liu.se/kurs/${c.code}` }, "Kursplan på Studieinfo")));
+        h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} of ${M.gradeCount(s)} passed`))))))),
+    h("p", {}, h("a", { href: `https://studieinfo.liu.se/kurs/${c.code}` }, "Syllabus on Studieinfo")));
 }
 
 // ---------- Dialoger ----------
@@ -806,7 +795,7 @@ function showDialog(title, body, submitText, onSubmit, extra) {
       }
     },
   }, h("h2", {}, title), [body].flat().filter(Boolean), error,
-  h("div", { class: "actions" }, extra, h("button", { type: "button", onclick: () => dialog.close() }, "Avbryt"), submit)));
+  h("div", { class: "actions" }, extra, h("button", { type: "button", onclick: () => dialog.close() }, "Cancel"), submit)));
   dialog.showModal();
 }
 
@@ -815,8 +804,8 @@ const field = (label, input, hint) => h("label", { class: "field" }, label, inpu
 function newProfileDialog() {
   const name = h("input", { required: true, maxlength: "40", autocomplete: "off" });
   const program = h("select", {}, [...programs.values()].map((p) => h("option", { value: p.id }, `${p.name}, start ${p.startYear}`)));
-  showDialog("Ny profil", [field("Namn", name), field("Utbildning", program)], "Skapa", () => {
-    if (!name.value.trim()) throw new Error("Skriv ett namn.");
+  showDialog("New profile", [field("Name", name), field("Programme", program)], "Create", () => {
+    if (!name.value.trim()) throw new Error("Type a name.");
     const p = M.emptyProfile(name.value.trim(), program.value);
     state.profiles.push(p);
     changed();
@@ -832,24 +821,24 @@ const profileFor = (name) => name && state.profiles.find((p) => sameName(p.name,
 /** Läser in ett resultatintyg från Ladok. Texten klistras in, den sparas inte. */
 function importDialog(current) {
   const text = h("textarea", { rows: "9", required: true, spellcheck: false, autocomplete: "off", placeholder: "Resultatintyg\nNamn Personnummer\n…" });
-  const target = h("select", {}, h("option", { value: "" }, "Ny profil"),
+  const target = h("select", {}, h("option", { value: "" }, "New profile"),
     state.profiles.map((p) => h("option", { value: p.id, selected: p === current }, p.name)));
   const found = h("small", { class: "found", "aria-live": "polite" });
   text.addEventListener("input", () => {
     const parsed = L.parse(text.value);
-    found.textContent = parsed.courses.length ? `Hittade ${parsed.courses.length} kurser${parsed.name ? ` för ${parsed.name}` : ""}.` : "";
+    found.textContent = parsed.courses.length ? `Found ${parsed.courses.length} courses${parsed.name ? ` for ${parsed.name}` : ""}.` : "";
     const match = !current && profileFor(parsed.name);
     if (match) target.value = match.id;
   });
-  showDialog("Läs in Ladok-intyg", [
-    h("p", { class: "muted" }, "Öppna resultatintyget från Ladok, markera all text med Ctrl+A, kopiera och klistra in här. Intyget visar bara godkända resultat, så inget som redan är ifyllt tas bort. Personnummer sparas inte."),
-    field("Text från intyget", text), found, field("Profil", target),
-  ], "Läs in", () => {
+  showDialog("Import a Ladok certificate", [
+    h("p", { class: "muted" }, "Open the transcript of records in Ladok, select all the text with Ctrl+A, then copy and paste it here. The transcript only shows passed results, so nothing already filled in is removed. Personal identity numbers are not stored."),
+    field("Text from the certificate", text), found, field("Profile", target),
+  ], "Import", () => {
     const parsed = L.parse(text.value);
-    if (!parsed.courses.length) throw new Error("Hittade inga kurser. Kopiera all text från intyget, från namnet ner till summeringen.");
+    if (!parsed.courses.length) throw new Error("No courses found. Copy all the text from the certificate, from the name down to the summary.");
     let p = state.profiles.find((x) => x.id === target.value);
     if (!p) {
-      p = M.emptyProfile(parsed.name || "Ny profil", [...programs.values()][0].id);
+      p = M.emptyProfile(parsed.name || "New profile", [...programs.values()][0].id);
       state.profiles.push(p);
     }
     const report = L.apply(programOf(p), p, parsed);
@@ -861,30 +850,30 @@ function importDialog(current) {
 
 function importReport(p, { courses, modules, exams, unknown }) {
   const none = !courses && !modules && !exams;
-  showDialog("Intyget är inläst", [
-    h("p", {}, none ? `Allt på intyget fanns redan i profilen för ${p.name}.`
-      : `${p.name}: ${courses} kurser klara, ${modules} moment i pågående kurser och ${exams} klarade tentor lades till.`),
-    unknown.length > 0 && h("p", { class: "muted" }, `Finns inte i programmet och hoppades över: ${unknown.join(", ")}.`),
-    h("p", { class: "muted" }, "Ändringarna syns för andra först när du har publicerat."),
-  ], "Klart", () => {});
+  showDialog("Certificate imported", [
+    h("p", {}, none ? `Everything on the certificate was already in the profile for ${p.name}.`
+      : `${p.name}: added ${courses} completed courses, ${modules} modules in ongoing courses and ${exams} passed exams.`),
+    unknown.length > 0 && h("p", { class: "muted" }, `Not in the programme, so skipped: ${unknown.join(", ")}.`),
+    h("p", { class: "muted" }, "Others see the changes once you publish."),
+  ], "Done", () => {});
 }
 
 function editProfileDialog(p) {
   const program = programOf(p);
   const name = h("input", { required: true, maxlength: "40", value: p.name, autocomplete: "off" });
-  const spec = h("select", {}, h("option", { value: "" }, "Inte vald"),
+  const spec = h("select", {}, h("option", { value: "" }, "Not chosen"),
     Object.entries(program.specs).map(([k, v]) => h("option", { value: k, selected: p.spec === k }, v)));
   const now = M.currentTerm(program.startYear);
   const remove = h("button", {
     type: "button", class: "danger",
     onclick: () => {
-      if (!confirm(`Ta bort ${p.name} och alla resultat?`)) return;
+      if (!confirm(`Remove ${p.name} and all results?`)) return;
       state.profiles = state.profiles.filter((x) => x !== p);
       dialog.close();
       location.hash = "#/";
       changed();
     },
-  }, "Ta bort");
+  }, "Remove");
   const fill = h("button", {
     type: "button",
     onclick: () => {
@@ -892,10 +881,10 @@ function editProfileDialog(p) {
       dialog.close();
       changed();
     },
-  }, `Kryssa i allt till och med termin ${now - 1}`);
-  showDialog("Redigera profil", [field("Namn", name),
-    field("Inriktning", spec, "Används för att filtrera valbara kurser."), now > 1 && fill], "Spara", () => {
-    if (!name.value.trim()) throw new Error("Skriv ett namn.");
+  }, `Tick everything up to term ${now - 1}`);
+  showDialog("Edit profile", [field("Name", name),
+    field("Specialisation", spec, "Used to filter electives."), now > 1 && fill], "Save", () => {
+    if (!name.value.trim()) throw new Error("Type a name.");
     p.name = name.value.trim();
     p.spec = spec.value;
     changed();
@@ -903,9 +892,9 @@ function editProfileDialog(p) {
 }
 
 function electiveDialog(program, p, t) {
-  const q = h("input", { type: "search", placeholder: "Kurskod eller namn", "aria-label": "Sök valbar kurs" });
+  const q = h("input", { type: "search", placeholder: "Course code or name", "aria-label": "Search electives" });
   const only = h("input", { type: "checkbox", checked: !!p.spec });
-  const select = h("select", { size: "9", required: true, "aria-label": "Valbara kurser" });
+  const select = h("select", { size: "9", required: true, "aria-label": "Electives" });
   const draw = () => {
     const term = q.value.trim().toLowerCase();
     select.replaceChildren(...program.courses
@@ -918,9 +907,9 @@ function electiveDialog(program, p, t) {
   q.addEventListener("input", draw);
   only.addEventListener("change", draw);
   draw();
-  showDialog(`Valbar kurs, termin ${t}`, [q,
-    p.spec && h("label", { class: "check" }, only, `Bara ${program.specs[p.spec]}`), select], "Lägg till", () => {
-    if (!select.value) throw new Error("Välj en kurs i listan.");
+  showDialog(`Elective, term ${t}`, [q,
+    p.spec && h("label", { class: "check" }, only, `Only ${program.specs[p.spec]}`), select], "Add", () => {
+    if (!select.value) throw new Error("Pick a course from the list.");
     p.electives[select.value] = t;
     changed();
   });
@@ -957,28 +946,28 @@ async function useInvite(password) {
 
 function inviteDialog() {
   const link = h("input", { type: "text", readonly: true, value: inviteLink(state.password), onfocus: (e) => e.target.select() });
-  showDialog("Inloggningslänk", [
-    h("p", {}, "Den som öppnar länken kommer in utan att skriva lösenordet. Dela den bara med gruppen."),
-    field("Länk", link),
-  ], "Kopiera länken", async () => {
+  showDialog("Sign-in link", [
+    h("p", {}, "Anyone who opens the link gets in without typing the password. Share it only with the group."),
+    field("Link", link),
+  ], "Copy link", async () => {
     try {
       await navigator.clipboard.writeText(link.value);
     } catch {
       link.focus();
-      throw new Error("Webbläsaren lät inte sidan kopiera. Länken är markerad, så tryck Ctrl+C.");
+      throw new Error("The browser did not allow copying. The link is selected, so press Ctrl+C.");
     }
-    toast.replaceChildren(h("div", { class: "pop" }, "Länken är kopierad"));
+    toast.replaceChildren(h("div", { class: "pop" }, "Link copied"));
   });
 }
 
 function editModeDialog() {
   const token = h("input", { type: "password", required: true, autocomplete: "off" });
   const keep = h("input", { type: "checkbox", checked: true });
-  showDialog("Redigera sidan", [
-    h("p", {}, "Bara den som har en GitHub-nyckel med skrivrätt kan ändra profilerna."),
-    field("GitHub-nyckel", token),
-    h("label", { class: "check" }, keep, "Kom ihåg nyckeln i den här webbläsaren"),
-  ], "Lås upp", async () => {
+  showDialog("Edit the site", [
+    h("p", {}, "Only someone with a GitHub token with write access can change the profiles."),
+    field("GitHub token", token),
+    h("label", { class: "check" }, keep, "Remember the token in this browser"),
+  ], "Unlock", async () => {
     const value = token.value.trim();
     await S.checkToken(value);
     S.rememberToken(value, keep.checked);
@@ -990,8 +979,8 @@ function editModeDialog() {
 
 function stopEditing() {
   const question = state.dirty
-    ? "Du har ändringar som inte är publicerade. De ligger kvar i webbläsaren, men syns först när du redigerar igen. Sluta redigera?"
-    : "Sluta redigera och glöm nyckeln i den här webbläsaren?";
+    ? "You have unpublished changes. They stay in this browser but only show when you edit again. Stop editing?"
+    : "Stop editing and forget the token in this browser?";
   if (!confirm(question)) return;
   S.rememberToken("", false);
   location.reload();
@@ -1003,17 +992,17 @@ function publishDialog() {
   const token = h("input", { type: "password", required: true, autocomplete: "off", value: state.token });
   const keep = h("input", { type: "checkbox", checked: !!S.savedToken() });
   const force = h("input", { type: "checkbox" });
-  const forceRow = h("label", { class: "check", hidden: true }, force, "Skriv över den nyare versionen med min");
-  showDialog("Publicera", [
-    h("p", {}, "Profilerna krypteras i webbläsaren innan de skickas till GitHub. Sidan uppdateras för alla inom någon minut."),
-    field(first ? "Välj ett lösenord för gruppen" : "Gruppens lösenord", pw,
-      first ? "Minst 12 tecken, gärna flera slumpade ord. Den krypterade filen är publik, så ett svagt lösenord går att gissa."
-        : "Ändra det här om du vill byta lösenord för alla."),
-    field("GitHub-nyckel", token, h("span", {}, "Skapa en ",
+  const forceRow = h("label", { class: "check", hidden: true }, force, "Overwrite the newer version with mine");
+  showDialog("Publish", [
+    h("p", {}, "The profiles are encrypted in the browser before they are sent to GitHub. The site updates for everyone within a minute or so."),
+    field(first ? "Choose a password for the group" : "Group password", pw,
+      first ? "At least 12 characters, ideally several random words. The encrypted file is public, so a weak password can be guessed."
+        : "Change this to change the password for everyone."),
+    field("GitHub token", token, h("span", {}, "Create a ",
       h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener" }, "fine-grained token"),
-      " med hp-serien som Resource owner, bara repot hp-serien.github.io och Contents: Read and write.")),
-    h("label", { class: "check" }, keep, "Kom ihåg nyckeln i den här webbläsaren"), forceRow,
-  ], "Publicera", async () => {
+      " with hp-serien as Resource owner, only the hp-serien.github.io repository and Contents: Read and write.")),
+    h("label", { class: "check" }, keep, "Remember the token in this browser"), forceRow,
+  ], "Publish", async () => {
     try {
       const saved = await S.publish({
         profiles: state.profiles, base: state.base, password: pw.value, force: force.checked,
@@ -1051,16 +1040,16 @@ async function unlock(password) {
 
 function renderSync() {
   document.getElementById("sync").replaceChildren(...(state.locked || !state.dirty || !canEdit() ? [] : [
-    h("span", { class: "muted" }, state.stale ? "Du ser ditt utkast, en nyare version finns" : "Opublicerade ändringar"),
+    h("span", { class: "muted" }, state.stale ? "You are seeing your draft; a newer version exists" : "Unpublished changes"),
     state.base && h("button", {
       class: "quiet",
       onclick: () => {
-        if (!confirm("Släng dina opublicerade ändringar?")) return;
+        if (!confirm("Discard your unpublished changes?")) return;
         S.clearDraft();
         location.reload();
       },
-    }, state.stale ? "Visa den nya" : "Ångra"),
-    h("button", { class: "primary", onclick: publishDialog }, "Publicera"),
+    }, state.stale ? "Show the new one" : "Undo"),
+    h("button", { class: "primary", onclick: publishDialog }, "Publish"),
   ].filter(Boolean)));
   const mode = document.getElementById("mode");
   mode.hidden = !canEdit();
@@ -1107,7 +1096,6 @@ function render() {
   if (where !== shown) countUp();
   shown = where;
   placeIndicator();
-  fitBackdrop();
   fitNames();
   paintSky();
   for (const a of document.querySelectorAll("[data-nav]")) {
@@ -1126,7 +1114,7 @@ async function start() {
   const invite = takeInvite();
   const get = async (url) => {
     const r = await fetch(url, { cache: "no-cache" });
-    if (!r.ok) throw new Error(`Kunde inte hämta ${url} (${r.status}).`);
+    if (!r.ok) throw new Error(`Could not load ${url} (${r.status}).`);
     return r.json();
   };
   const index = await get("data/programs.json");
@@ -1154,4 +1142,4 @@ async function start() {
   show();
 }
 
-start().catch((e) => app.replaceChildren(h("h1", {}, "Sidan kunde inte laddas"), h("p", {}, e.message)));
+start().catch((e) => app.replaceChildren(h("h1", {}, "The page could not load"), h("p", {}, e.message)));

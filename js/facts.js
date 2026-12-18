@@ -3,8 +3,8 @@
 
 import * as M from "./model.js";
 
-const fmt = (n) => n.toLocaleString("sv-SE", { maximumFractionDigits: 1 });
-const pct = (p) => `${Math.round(p * 100)} %`;
+const fmt = (n) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const pct = (p) => `${Math.round(p * 100)}%`;
 const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 const examName = (course, mod) => `${course.name} (${mod})`;
 const by = (f) => (a, b) => f(b) - f(a);
@@ -38,8 +38,8 @@ const RULES = [
       .filter((x) => x.failed.length === 1 && x.passed >= 1)
       .sort(by((x) => x.passed))[0];
     return hit && {
-      big: `1 av ${hit.passed + 1}`, title: "Ensam kuggare", who: hit.failed[0],
-      text: `Bara ${hit.failed[0].name} har kuggat ${examName(hit.e.course, hit.e.mod)}. Alla andra i gruppen som skrev klarade den.`,
+      big: `1 of ${hit.passed + 1}`, title: "Lone failer", who: hit.failed[0],
+      text: `Only ${hit.failed[0].name} has failed ${examName(hit.e.course, hit.e.mod)}. Everyone else in the group who sat it passed.`,
     };
   },
   // En tenta som ingen i gruppen har klarat.
@@ -48,8 +48,8 @@ const RULES = [
       .filter((e) => e.list.every((a) => a.result === "fail") && new Set(e.list.map((a) => a.p)).size >= 2)
       .sort(by((e) => e.list.length))[0];
     return hit && {
-      big: `0 av ${new Set(hit.list.map((a) => a.p)).size}`, title: "Ingen har klarat den",
-      text: `Ingen i gruppen har klarat ${examName(hit.course, hit.mod)} än, efter ${hit.list.length} försök.`,
+      big: `0 of ${new Set(hit.list.map((a) => a.p)).size}`, title: "Nobody has passed it",
+      text: `Nobody in the group has passed ${examName(hit.course, hit.mod)} yet, after ${hit.list.length} attempts.`,
     };
   },
   // Längst sedan senaste klarade tentan.
@@ -60,8 +60,8 @@ const RULES = [
       .sort(by((x) => days(x.last.date, date)))[0];
     if (!hit || days(hit.last.date, date) < 30) return null;
     return {
-      big: `${days(hit.last.date, date)} d`, title: "Längsta torkan", who: hit.p,
-      text: `${hit.p.name} klarade senast en tenta ${hit.last.date}: ${hit.last.course.name}.`,
+      big: `${days(hit.last.date, date)} d`, title: "Longest drought", who: hit.p,
+      text: `${hit.p.name} last passed an exam on ${hit.last.date}: ${hit.last.course.name}.`,
     };
   },
   // Flest klarade tentor i rad.
@@ -76,26 +76,26 @@ const RULES = [
       return { p, top, now: run };
     }).sort(by((x) => x.top))[0];
     return best && best.top >= 3 && {
-      big: `${best.top} i rad`, title: "Längsta sviten", who: best.p,
+      big: `${best.top} in a row`, title: "Longest streak", who: best.p,
       text: best.now === best.top
-        ? `${best.p.name} har klarat ${best.top} tentor i rad och sviten lever fortfarande.`
-        : `${best.p.name} klarade ${best.top} tentor i rad innan det tog stopp.`,
+        ? `${best.p.name} has passed ${best.top} exams in a row and the streak is still alive.`
+        : `${best.p.name} passed ${best.top} exams in a row before it ended.`,
     };
   },
   // Klarade tentan som flest andra kuggade.
   ({ list }) => {
     const hit = list.filter((a) => a.result === "pass" && a.rate != null).sort((a, b) => a.rate - b.rate)[0];
     return hit && hit.rate < 0.6 && {
-      big: pct(hit.rate), title: "Jättedödaren", who: hit.p,
-      text: `${hit.p.name} klarade ${hit.course.name} ${hit.date}, när bara ${pct(hit.rate)} av alla som skrev klarade den.`,
+      big: pct(hit.rate), title: "Giant slayer", who: hit.p,
+      text: `${hit.p.name} passed ${hit.course.name} on ${hit.date}, when only ${pct(hit.rate)} of everyone who sat it passed.`,
     };
   },
   // Kuggade en tenta som nästan alla klarade.
   ({ list }) => {
     const hit = list.filter((a) => a.result === "fail" && a.rate != null).sort((a, b) => b.rate - a.rate)[0];
     return hit && hit.rate > 0.6 && {
-      big: pct(hit.rate), title: "Otur i kubik", who: hit.p,
-      text: `${hit.p.name} kuggade ${hit.course.name} ${hit.date}, fast ${pct(hit.rate)} av alla som skrev klarade den.`,
+      big: pct(hit.rate), title: "Bad luck cubed", who: hit.p,
+      text: `${hit.p.name} failed ${hit.course.name} on ${hit.date}, although ${pct(hit.rate)} of everyone who sat it passed.`,
     };
   },
   // Flest försök på samma tenta.
@@ -106,8 +106,8 @@ const RULES = [
       return [...count].map(([p, n]) => ({ e, p, n, passed: e.list.some((a) => a.p === p && a.result === "pass") }));
     }).sort(by((x) => x.n))[0];
     return hit && hit.n >= 2 && {
-      big: `${hit.n}×`, title: "Envisast", who: hit.p,
-      text: `${hit.p.name} har skrivit ${examName(hit.e.course, hit.e.mod)} ${hit.n} gånger${hit.passed ? " och klarade den till slut." : ". Den sitter inte än."}`,
+      big: `${hit.n}×`, title: "Most stubborn", who: hit.p,
+      text: `${hit.p.name} has sat ${examName(hit.e.course, hit.e.mod)} ${hit.n} times${hit.passed ? " and finally passed it." : ". It has not stuck yet."}`,
     };
   },
   // Gruppen mot alla som skrev samma tentor.
@@ -117,8 +117,8 @@ const RULES = [
     const group = rated.filter((a) => a.result === "pass").length / rated.length;
     const all = rated.reduce((s, a) => s + a.rate, 0) / rated.length;
     return {
-      big: pct(group), title: group >= all ? "Bättre än snittet" : "Sämre än snittet",
-      text: `Gruppen klarar ${pct(group)} av tentorna den skriver. Alla som skrev samma tentor klarade ${pct(all)}.`,
+      big: pct(group), title: group >= all ? "Better than average" : "Worse than average",
+      text: `The group passes ${pct(group)} of the exams it sits. Everyone who sat the same exams passed ${pct(all)}.`,
     };
   },
   // Dagen då flest i gruppen klarade något.
@@ -127,16 +127,16 @@ const RULES = [
     for (const a of list) if (a.result === "pass") count.set(a.date, new Set([...(count.get(a.date) ?? []), a.p]));
     const hit = [...count].sort(by(([, ps]) => ps.size))[0];
     return hit && hit[1].size >= 3 && {
-      big: `${hit[1].size} av ${people.length}`, title: "Bästa tentadagen",
-      text: `${hit[0]} klarade ${hit[1].size} i gruppen minst en tenta var. Ingen annan dag har gått lika bra.`,
+      big: `${hit[1].size} of ${people.length}`, title: "Best exam day",
+      text: `On ${hit[0]}, ${hit[1].size} in the group passed at least one exam each. No other day has gone as well.`,
     };
   },
   // Flest skippade tentor.
   ({ list, people }) => {
     const hit = people.map((p) => ({ p, n: list.filter((a) => a.p === p && a.result === "skip").length })).sort(by((x) => x.n))[0];
     return hit && hit.n >= 2 && {
-      big: `${hit.n} st`, title: "Skippkungen", who: hit.p,
-      text: `${hit.p.name} har skippat ${hit.n} tentor. Det finns alltid en omtenta.`,
+      big: `${hit.n}`, title: "Skip king", who: hit.p,
+      text: `${hit.p.name} has skipped ${hit.n} exams. There is always a resit.`,
     };
   },
   // Två som ligger nästan lika i poäng.
@@ -144,21 +144,21 @@ const RULES = [
     const hit = ranked.slice(1).map((r, i) => ({ a: ranked[i], b: r, gap: ranked[i].earned - r.earned }))
       .filter((x) => x.gap > 0).sort((x, y) => x.gap - y.gap)[0];
     return hit && hit.gap <= 6 && {
-      big: `${fmt(hit.gap)} hp`, title: "Dött lopp",
-      text: `Bara ${fmt(hit.gap)} hp skiljer ${hit.a.p.name} och ${hit.b.p.name}. En tenta kan vända på det.`,
+      big: `${fmt(hit.gap)} hp`, title: "Dead heat",
+      text: `Only ${fmt(hit.gap)} hp separate ${hit.a.p.name} and ${hit.b.p.name}. One exam could flip it.`,
     };
   },
   // Ettans försprång.
   ({ ranked }) => ranked.length >= 2 && ranked[0].earned - ranked[1].earned >= 1 && {
-    big: `${fmt(ranked[0].earned - ranked[1].earned)} hp`, title: "Försprånget", who: ranked[0].p,
-    text: `${ranked[0].p.name} leder med ${fmt(ranked[0].earned - ranked[1].earned)} hp före ${ranked[1].p.name}.`,
+    big: `${fmt(ranked[0].earned - ranked[1].earned)} hp`, title: "The lead", who: ranked[0].p,
+    text: `${ranked[0].p.name} leads ${ranked[1].p.name} by ${fmt(ranked[0].earned - ranked[1].earned)} hp.`,
   },
   // Programmets svåraste tenta, från statistiken för alla som skrivit.
   ({ program, date }) => {
     const hit = programExams(program, date).sort((a, b) => a.rate - b.rate)[0];
     return hit && {
-      big: pct(hit.rate), title: "Programmets svåraste",
-      text: `${examName(hit.course, hit.exam.code)} klaras bara av ${pct(hit.rate)} av alla som skriver den, räknat på ${fmt(hit.n)} skrivningar.`,
+      big: pct(hit.rate), title: "Hardest in the programme",
+      text: `Only ${pct(hit.rate)} of everyone who sits ${examName(hit.course, hit.exam.code)} passes it, counted over ${fmt(hit.n)} sittings.`,
     };
   },
   // Den största tentan någonsin.
@@ -166,8 +166,8 @@ const RULES = [
     const hit = program.courses.flatMap((c) => c.exams.flatMap((e) => e.sittings.filter((s) => s.date <= date)
       .map((s) => ({ c, e, s, n: M.gradeCount(s) })))).sort(by((x) => x.n))[0];
     return hit && hit.n > 0 && {
-      big: `${hit.n} st`, title: "Största tentan",
-      text: `${hit.s.date} skrev ${hit.n} personer ${examName(hit.c, hit.e.code)}. ${pct(M.passRate(hit.s))} klarade den.`,
+      big: `${hit.n}`, title: "Biggest exam",
+      text: `On ${hit.s.date}, ${hit.n} people sat ${examName(hit.c, hit.e.code)}. ${pct(M.passRate(hit.s))} passed it.`,
     };
   },
 ];

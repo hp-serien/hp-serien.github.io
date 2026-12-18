@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,10 +12,10 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#/" aria-label="HP-serien, till topplistan"><img src="icon.svg" alt="" width="26" height="26"></a>
-    <nav aria-label="Huvudmeny">
-      <a href="#/" data-nav="home">Topplistan</a>
-      <a href="#/tentor" data-nav="tentor">Tentastatistik</a>
+    <a class="brand" href="#/" aria-label="HP-serien, to the leaderboard"><img src="icon.svg" alt="" width="26" height="26"></a>
+    <nav aria-label="Main menu">
+      <a href="#/" data-nav="home">Leaderboard</a>
+      <a href="#/tentor" data-nav="tentor">Exam stats</a>
       <span class="nav-mark" aria-hidden="true"></span>
     </nav>
     <div id="sync" class="sync"></div>
@@ -23,10 +23,10 @@
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
     </button>
   </header>
-  <main id="app"><p class="muted">Laddar…</p></main>
+  <main id="app"><p class="muted">Loading…</p></main>
   <footer>
-    <button id="invite" class="quiet" type="button" hidden>Inloggningslänk</button>
-    <button id="mode" class="quiet" type="button" hidden>Sluta redigera</button>
+    <button id="invite" class="quiet" type="button" hidden>Sign-in link</button>
+    <button id="mode" class="quiet" type="button" hidden>Stop editing</button>
   </footer>
   <div id="toast" role="status"></div>
   <dialog id="dialog"></dialog>

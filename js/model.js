@@ -5,7 +5,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export const isAutumn = (t) => t % 2 === 1;
 const yearOf = (start, t) => start + Math.floor(t / 2);
 
-export const termName = (start, t) => `${isAutumn(t) ? "HT" : "VT"} ${yearOf(start, t)}`;
+export const termName = (start, t) => `${isAutumn(t) ? "Autumn" : "Spring"} ${yearOf(start, t)}`;
 
 // Tidigaste datum för terminens ordinarie tentor. Omtentor precis före terminen räknas inte.
 export const termStart = (start, t) => iso(yearOf(start, t), isAutumn(t) ? "09-10" : "01-20");
@@ -122,12 +122,12 @@ export function attemptScore(a) {
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 export const FORMS = {
-  none: { label: "För lite data", icon: "·", text: "Formen visas när det finns minst tre tentaresultat." },
-  comeback: { label: "Comeback", icon: "↗", text: "Senaste tentorna går klart bättre än de innan." },
-  falling: { label: "Stupar", icon: "↘", text: "Senaste tentorna går klart sämre än de innan." },
-  flying: { label: "Flyger", icon: "↑", text: "Klarar tentor som många andra kuggar." },
-  stable: { label: "Stabil", icon: "→", text: "Jämna resultat utan större svängningar." },
-  struggling: { label: "Kämpar", icon: "↓", text: "De senaste tentorna har gått tungt." },
+  none: { label: "Too little data", icon: "·", text: "Form shows once there are at least three exam results." },
+  comeback: { label: "Comeback", icon: "↗", text: "The latest exams go clearly better than the ones before." },
+  falling: { label: "Slipping", icon: "↘", text: "The latest exams go clearly worse than the ones before." },
+  flying: { label: "Flying", icon: "↑", text: "Passes exams that many others fail." },
+  stable: { label: "Steady", icon: "→", text: "Even results without big swings." },
+  struggling: { label: "Struggling", icon: "↓", text: "The latest exams have been tough." },
 };
 
 /** Tentor man faktiskt skrev. Skippade räknas inte i formen. */

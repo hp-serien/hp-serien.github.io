@@ -10,7 +10,7 @@
   addEventListener("DOMContentLoaded", () => {
     const button = document.getElementById("theme");
     const label = () => {
-      const text = current() === "dark" ? "Byt till ljust läge" : "Byt till mörkt läge";
+      const text = current() === "dark" ? "Switch to light mode" : "Switch to dark mode";
       button.setAttribute("aria-label", text);
       button.title = text;
     };
