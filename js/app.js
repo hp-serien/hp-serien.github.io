@@ -141,7 +141,7 @@ function podium(top) {
 // ---------- Flikar på startsidan ----------
 
 const TABS = [
-  { key: "global", label: "Global" },
+  { key: "global", label: "Ranking" },
   { key: "predict", label: "Predictions" },
   { key: "facts", label: "Fun facts" },
 ];
@@ -184,10 +184,136 @@ function placeIndicator() {
   set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
   fromIndicator = null;
 }
-addEventListener("resize", () => { placeIndicator(); fitBackdrop(); });
+addEventListener("resize", () => { placeIndicator(); fitBackdrop(); fitNames(); paintSky(); });
+// Måtten beror på typsnittet, så de räknas om när typsnitten har laddats.
+document.fonts.ready.then(() => { placeIndicator(); fitBackdrop(); fitNames(); paintSky(); });
+
+
+/** Slumptal som blir samma varje gång (mulberry32), så att himlen inte hoppar runt mellan besök. */
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Stjärnhimmel bakom hela sidan: stjärnbilder, några ljusa stjärnor med halo, ett stjärnfall då och då
+ * och några svaga dis. Bara utanför listans kanter, så att mittkolumnen är helt ren.
+ * Ritas om efter varje rendering, eftersom sidans höjd och terminsnamnets plats ändras.
+ */
+function paintSky() {
+  // Banden och den gamla himlen får rätt storlek för den här sidan innan höjden mäts. Annars ärver en kort sida
+  // höjden från en lång sida man just lämnat, och botten blir för djup.
+  document.getElementById("art")?.remove();
+  const main = app.getBoundingClientRect();
+  document.documentElement.style.setProperty("--page-end", `${main.bottom + scrollY}px`);
+  // body.offsetHeight räknar bara det vanliga innehållet. scrollHeight skulle även räkna med banden, himlen och
+  // element mitt i en animation, och då kan sidan ärva en djup botten från fliken man just lämnat.
+  const W = document.documentElement.clientWidth;
+  const H = Math.max(document.body.offsetHeight, document.documentElement.clientHeight);
+  const ns = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}) => {
+    const e = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  // Fri yta: terminsnamnet bakom pallen plus lite luft, i sidans koordinater.
+  const text = app.querySelector(".backdrop")?.getBoundingClientRect();
+  const free = text && { l: text.left - 48, r: text.right + 48, t: text.top + scrollY - 48, b: text.bottom + scrollY + 48 };
+  // Mittkolumnen: innehållets kanter (samma som listans), plus lite luft. Där ritas ingenting.
+  const col = { l: main.left + 20 - 24, r: main.right - 20 + 24 };
+  const inFree = (x, y) => (x > col.l && x < col.r) || (free && x > free.l && x < free.r && y > free.t && y < free.b);
+  const crosses = (a, b) => [0.25, 0.5, 0.75].some((k) => inFree(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k));
+
+  const rnd = seeded(2024);
+  const stars = [];
+  const want = Math.round((W * H) / 15000);
+  for (let tries = 0; stars.length < want && tries < want * 20; tries++) {
+    const x = rnd() * W, y = rnd() * H;
+    const off = Math.abs(x - W / 2) / (W / 2);
+    if (!inFree(x, y) && rnd() < 0.15 + off) stars.push({ x, y, r: 0.5 + rnd() ** 2 * 1.6 });
+  }
+
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+  const halo = el("radialGradient", { id: "halo" });
+  halo.append(el("stop", { offset: "0", class: "halo-in" }), el("stop", { offset: "1", class: "halo-out" }));
+  const defs = el("defs");
+  defs.append(halo);
+  svg.append(defs);
+
+  // Stjärnbilder: varje stjärna binds till sin närmaste granne, ibland två, så länge linjen inte går genom den fria ytan.
+  const lines = el("g", { class: "lines" });
+  for (const [i, a] of stars.entries()) {
+    const near = stars.map((b, j) => ({ b, j, d: Math.hypot(a.x - b.x, a.y - b.y) }))
+      .filter((n) => n.j > i && n.d < 150 && !crosses(a, n.b)).sort((x, y) => x.d - y.d);
+    for (const n of near.slice(0, rnd() < 0.6 ? 1 : 2)) lines.append(el("line", { x1: a.x, y1: a.y, x2: n.b.x, y2: n.b.y }));
+  }
+  svg.append(lines);
+
+  for (const s of stars) {
+    const bright = s.r > 1.5;
+    if (bright) svg.append(el("circle", { cx: s.x, cy: s.y, r: s.r * 7, fill: "url(#halo)", class: "halo" }));
+    const kind = bright ? "star bright" : rnd() < 0.1 ? "star blue" : rnd() < 0.35 ? "star twinkle" : "star";
+    const c = el("circle", { cx: s.x, cy: s.y, r: s.r, class: kind });
+    c.style.setProperty("--t", `${5 + rnd() * 8}s`);
+    c.style.setProperty("--d", `${-rnd() * 13}s`);
+    svg.append(c);
+  }
+
+  // Norrskensfläckar: några små, utdragna ljusblå sken ute vid kanterna som andas långsamt, var och en i sin takt.
+  const glows = [];
+  // Varannan till vänster och varannan till höger, så att båda sidor alltid får lika många.
+  const count = 2 * Math.max(1, Math.round(H / 1400));
+  for (let tries = 0; glows.length < count && tries < 400; tries++) {
+    const left = glows.length % 2 === 0;
+    const x = W * (left ? 0.04 + rnd() * 0.16 : 0.8 + rnd() * 0.16), y = 120 + rnd() * (H - 240);
+    if (inFree(x, y) || glows.some((g) => Math.hypot(g.x - x, g.y - y) < 500)) continue;
+    glows.push({ x, y });
+  }
+  const spots = glows.map(({ x, y }) => {
+    const g = h("i", { class: "glow" });
+    for (const [k, v] of [["--x", `${x}px`], ["--y", `${y}px`], ["--s", `${440 + rnd() * 240}px`],
+      ["--r", `${-40 + rnd() * 80}deg`], ["--t", `${14 + rnd() * 16}s`], ["--d", `${-rnd() * 30}s`]]) g.style.setProperty(k, v);
+    return g;
+  });
+  const sky = h("div", { id: "art", "aria-hidden": "true" }, spots, h("i", { class: "shoot" }), svg);
+  sky.style.setProperty("--l", `${col.l}px`);
+  sky.style.setProperty("--r", `${col.r}px`);
+  sky.style.setProperty("width", `${W}px`);
+  sky.style.setProperty("height", `${H}px`);
+  document.body.prepend(sky);
+}
 
 /** Gör terminens namn bakom pallen lika brett som tabellen plus 24 px åt varje håll. */
-function fitBackdrop() {
+/**
+ * Namnen på pallen ska helst stå på en rad. Ett namn som är lite för långt krymper tills det får plats,
+ * högst till 80 %. Är det längre än så bryts det mellan orden, och då krymper det bara om ett enskilt ord inte får plats.
+ * Ett ord bryts aldrig mitt i. Tvåan och trean får samma storlek, så att pallen ser jämn ut.
+ */
+function fitNames() {
+  const names = [...document.querySelectorAll(".who-top strong")];
+  const wanted = names.map((el) => {
+    el.style.removeProperty("font-size");
+    el.style.setProperty("white-space", "nowrap");
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    const line = el.scrollWidth / el.clientWidth;
+    if (line <= 1) return size;
+    if (line <= 1.25) return size / line;
+    el.style.removeProperty("white-space");
+    return size / Math.max(1, el.scrollWidth / el.clientWidth);
+  });
+  const sides = names.map((el, i) => (el.closest(".place-1") ? null : wanted[i])).filter((x) => x !== null);
+  const side = Math.min(...sides);
+  names.forEach((el, i) => {
+    const size = el.closest(".place-1") ? wanted[i] : side;
+    el.style.setProperty("font-size", `${size}px`);
+    el.style.setProperty("white-space", "nowrap");
+    if (el.scrollWidth > el.clientWidth) el.style.removeProperty("white-space");
+  });
+}function fitBackdrop() {
   const text = app.querySelector(".backdrop");
   const board = app.querySelector(".board");
   if (!text || !board) return;
@@ -874,9 +1000,9 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function countUp() {
   const els = [...app.querySelectorAll("[data-count]")];
   if (calm.matches || !els.length) return;
-  const t0 = performance.now() + 250;
+  const t0 = performance.now() + 200; // i takt med pallen: siffrorna är klara när stegen har rest sig
   const tick = (now) => {
-    const t = Math.min(1, Math.max(0, (now - t0) / 1100));
+    const t = Math.min(1, Math.max(0, (now - t0) / 900));
     const ease = 1 - (1 - t) ** 3;
     for (const el of els) {
       if (!el.isConnected) return;
@@ -904,6 +1030,8 @@ function render() {
   shown = where;
   placeIndicator();
   fitBackdrop();
+  fitNames();
+  paintSky();
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -924,7 +1052,6 @@ async function start() {
   };
   const index = await get("data/programs.json");
   for (const p of await Promise.all(index.map((x) => get(`data/${x.id}.json`)))) programs.set(p.id, p);
-  document.getElementById("fetched").textContent = `Hämtat ${[...programs.values()][0].fetched}.`;
 
   state.file = await S.fetchPublished();
   if (state.file) {

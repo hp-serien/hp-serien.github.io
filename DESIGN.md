@@ -6,15 +6,15 @@ All values live as CSS variables in `css/style.css`. Use the names, never raw va
 
 ## Color
 
-Each token has a light and a dark value (`light-dark()`). The theme toggle sets `data-theme` on `<html>`; without it the system setting decides.
+Each token has a light and a dark value (`light-dark()`). The dark neutrals are plain grays with no blue tint, so color comes only from the medals and LiU blue. The theme toggle sets `data-theme` on `<html>`; without it the system setting decides.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--bg` | `#f4f5f3` | `#0b0f11` | Page background |
-| `--surface` | `#ffffff` | `#141a1d` | Row hover, inputs, dialogs, module lists, rank circles |
-| `--ink` | `#0b1215` | `#edf1f2` | Text, term rules |
-| `--muted` | `#566269` | `#9aa7ad` | Secondary text, labels |
-| `--line` | `#dbe0e1` | `#253035` | Borders, dividers, empty bars |
+| `--bg` | `#f4f5f3` | `#0d0d0e` | Page background |
+| `--surface` | `#ffffff` | `#171718` | Row hover, inputs, dialogs, module lists, rank circles |
+| `--ink` | `#0b1215` | `#efefef` | Text, term rules |
+| `--muted` | `#566269` | `#a3a3a6` | Secondary text, labels |
+| `--line` | `#dbe0e1` | `#2c2c2e` | Borders, dividers, empty bars |
 | `--liu` | `#00b9e7` | `#00b9e7` | Brand: filled bars, primary buttons, active tab |
 | `--on-liu` | `#000000` | `#000000` | Text on cyan |
 | `--accent` | `#006f8c` | `#5fd4f2` | Links, quiet buttons (4.5:1 on `--bg`) |
@@ -32,9 +32,9 @@ Text on medal colors is black. The podium steps and medals use a short gradient 
 
 ## Typography
 
-- **Display** (`--display`): Bahnschrift on Windows, DIN on Apple, Roboto Condensed on Android, semi-condensed, weight 600. Used for headings, names on the podium, hp and odds numbers. Numbers use tabular figures.
+- **Display** (`--display`): Chakra Petch, weight 600 (500 also loaded), with Bahnschrift as fallback. Angular like a scoreboard. Used for headings, names on the podium, hp and odds numbers (`--num`). Numbers use tabular figures.
 - **Text** (`--text`): Segoe UI Variable / system-ui, 16px, line height 1.5.
-- No web fonts: the CSP allows only the site's own files.
+- Chakra Petch is self-hosted in `fonts/` (woff2, Latin subset, about 8 kB per weight, OFL licence in `fonts/OFL.txt`), since the CSP allows only the site's own files. Sizes that depend on the font (podium names, the term backdrop, the starfield) are measured again once `document.fonts.ready` resolves.
 
 Scale (rem): 0.72 table labels · 0.8 small and tabs · 1 body and row names · 1.1 table numbers · 1.3–1.7 podium names · 1.5 podium hp · 2.75 summary figures · clamp(2.25, 6vw, 3.5) home title · clamp(2.5, 7vw, 4) profile and exam page h1.
 Sentence case everywhere: no uppercase labels and no wide letter spacing. Weights 400–600, and hierarchy comes from size and color.
@@ -45,13 +45,16 @@ Sentence case everywhere: no uppercase labels and no wide letter spacing. Weight
 
 ## Shape and depth
 
-Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group and podium step tops; 12px on the table box; circles for avatars, medals and the theme button. Bars are square. Shadows only on medals (a small neutral shadow), under the podium and on dialogs. Focus ring: 2px `--accent` outline, 2px offset.
+Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group and podium step tops; 12px on the table box; circles for avatars, medals and the theme button. Bars are square. Shadows only on medals (a small neutral shadow), under the podium and on dialogs. The podium also stands on a glossy floor: each step is mirrored faintly below it (`-webkit-box-reflect`, no reflection in Firefox). Focus ring: 2px `--accent` outline, 2px offset.
 
 ## Components
 
 - **Header**: on the page background, logo left, tabs with a cyan underline for the active one, theme button right.
 - **Home head**: centered. HP Leaderboard as the title; under it the term number and name (`Termin 5 av 10, HT 2026`), number of people and the days until the term ends (the last exam date of the term from `dueDate`); then the tabs, and Ny profil beside them in edit mode.
-- **Tabs**: Global, Predictions and Fun facts in a segmented control. A marker slides under the chosen tab (`placeIndicator()` in `js/app.js`).
+- **Tabs**: Ranking, Predictions and Fun facts in a segmented control. A marker slides under the chosen tab (`placeIndicator()` in `js/app.js`).
+- **Term backdrop**: the term name (`HT 2026`) stands large and faint behind the podium, fitted to the table width plus 24px per side (`fitBackdrop()`).
+- **Starfield** (`#art`, `paintSky()`): seeded stars with faint constellation lines, a few bright stars with a halo, a slow shooting star and colorless haze patches that only show on dark. It covers the whole page height but only outside the list edges, fading out over the last 64px, so the center column stays clean. With reduced motion it stays but does not move.
+- **Margins** (from 1360px): over the starfield, fun facts scroll slowly up on the left (`belt()`) and the latest results drift down on the right (`feed()`). Cards are near-opaque surfaces at 82% opacity, 92% on hover, which also pauses them.
 - **Podium**: three metallic steps, first in the middle and tallest (224/164/120px, phone 156/112/84px), with no text on them. Each step goes from the light `-hi` tone at the top to a darker base, with a thin light top edge, so it reads as a block. Above each step: a round medal with the place, the name, hp out of the plan so far (`120 / 128 hp`) and odds. The whole place links to the profile. With fewer than three people only those steps show.
 - **Table** (everyone): one box on `--surface` with a header row (#, Namn, Poäng av N hp), hairlines between rows and a cyan-tinted hover. Each row: rank, avatar with initials (medal color for the top three), name, and hp out of what the plan says you should have by now (`progress().expected`), not out of the 300 hp for the degree.
 - **Fact card** (`.fact`): surface card with the table's border and radius. A big number in `--display` and `--ink`, a small sentence-case label in `--muted`, one or two sentences, and a link to the person when the fact is about someone. Three in a row on Predictions, an auto-filling grid on Fun facts, one column on phones.
@@ -65,16 +68,16 @@ Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group a
 
 Plays when a page is opened (`#app.animate`), not on every edit:
 
-- The title, subtitle and tabs fade up when the page opens, not on tab switches (`#app.arrive`).
+- The title, subtitle and tabs fade up 6px, 60ms apart, when the page opens, not on tab switches (`#app.arrive`).
 - The light behind the title turns on at the same time: it fades in and spreads down from the top over 1.4s.
 - Switching tabs: the marker slides to the new tab, and the new content slides 12px in from the side of the tab you moved toward.
-- Podium steps grow from the floor, bronze, silver, then gold, 150ms apart; names and numbers fade up after each step.
-- hp numbers count up from 0 (`countUp()` in `js/app.js`).
-- The table fades in after the podium and its rows follow 50ms apart.
-- Fact cards fade up one by one, 50ms apart; the prediction table follows.
+- The term name behind the podium fades in slowly. Podium steps are uncovered from the floor up with `clip-path` (not scaled, so the gradient and reflection stay true), bronze, silver, then gold, 80ms apart; names and numbers fade up as each step finishes.
+- hp numbers count up from 0 over 900ms, in step with the podium (`countUp()` in `js/app.js`).
+- The table fades in as one block after the podium, and the margins fade in last. Rows below the fold reveal as you scroll to them (`animation-timeline: view()`).
+- Fact cards fade up one by one, 40ms apart; the prediction table follows.
 - Progress bars on the profile fill from the left.
 
-One easing curve everywhere, `--ease` (`cubic-bezier(.22, 1, .36, 1)`): 160ms for hover and tabs, 300–600ms for things that enter. Nothing bounces or loops.
+One easing curve everywhere, `--ease` (`cubic-bezier(.22, 1, .36, 1)`): 160ms for hover and tabs, 300–700ms for things that enter, and the whole page has arrived in about a second. Nothing bounces or loops.
 
 `prefers-reduced-motion: reduce` turns all of it off and shows the final state.
 

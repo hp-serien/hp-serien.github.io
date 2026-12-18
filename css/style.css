@@ -1,14 +1,15 @@
-/* Ren och ljus: guld, silver och brons på pallen, en enkel poänglista under, LiU-blått för staplar och knappar. Se DESIGN.md. */
+/* Mörkt läge använder neutrala gråtoner utan blå ton, så att färgen bara kommer från medaljerna och LiU-blått.
+   Ren och ljus: guld, silver och brons på pallen, en enkel poänglista under, LiU-blått för staplar och knappar. Se DESIGN.md. */
 :root {
   color-scheme: light dark;
   --liu: #00b9e7;
   --on-liu: #000;
-  --bg: light-dark(#f4f5f3, #0b0f11);
-  --surface: light-dark(#fff, #141a1d);
-  --ink: light-dark(#0b1215, #edf1f2);
-  --muted: light-dark(#566269, #9aa7ad);
-  --line: light-dark(#dbe0e1, #253035);
-  --board: light-dark(#0b1215, #141b1f);
+  --bg: light-dark(#f4f5f3, #0d0d0e);
+  --surface: light-dark(#fff, #171718);
+  --ink: light-dark(#0b1215, #efefef);
+  --muted: light-dark(#566269, #a3a3a6);
+  --line: light-dark(#dbe0e1, #2c2c2e);
+  --board: light-dark(#0b1215, #171718);
   --on-board: #fff;
   --accent: light-dark(#006f8c, #5fd4f2);
   --soft: light-dark(#dff4fa, #10313c);
@@ -16,7 +17,7 @@
   --good: light-dark(#006f8c, #5fd4f2);
   --bad: light-dark(#b3261e, #ff9c92);
   --bad-soft: light-dark(#fcebe9, #45201d);
-  --g-U: light-dark(#cfd6da, #465157);
+  --g-U: light-dark(#cfd6da, #4b4b4e);
   --g-3: light-dark(#99e3f5, #1d6379);
   --g-4: light-dark(#00b9e7, #00a3cc);
   --g-5: light-dark(#00586f, #a8ebfb);
@@ -29,14 +30,17 @@
   --r: 6px;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --display: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --display: "Chakra Petch", "Bahnschrift", system-ui, sans-serif;
+  --num: var(--display); /* stora siffror: hp, poäng, placering */
   font: 16px/1.5 var(--text);
 }
+
+/* Chakra Petch för rubriker, namn och siffror: kantig som en resultattavla. Filerna ligger i fonts/, så att CSP
+   tillåter dem och de ser likadana ut på alla enheter. Bara latinska tecken, därför små filer. Licens: OFL. */
+@font-face { font-family: "Chakra Petch"; src: url(../fonts/chakra-petch-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url(../fonts/chakra-petch-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 [data-theme=light] { color-scheme: light; }
 [data-theme=dark] { color-scheme: dark; }
-/* Svaga lager i marginalen behöver mer täckning på ljus bakgrund för att synas lika mycket. */
-[data-theme=light] { --side-o: .85; }
-@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --side-o: .85; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: clip; }
@@ -80,6 +84,8 @@ nav a[aria-current] { border-color: var(--liu); }
 .theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-color: transparent; background: none; border-radius: 50%; }
 .theme:hover { background: var(--surface); border-color: var(--line); }
 footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size: .85rem; color: var(--muted); }
+/* Sidfoten har bara redigeringsknapparna, så den döljs helt för besökare. */
+footer:not(:has(button:not([hidden]))) { display: none; }
 
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-block: 40px 32px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
 .head p { margin: 8px 0 0; }
@@ -110,23 +116,26 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .tabs button:disabled { cursor: not-allowed; opacity: 1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; max-width: 780px; margin: 40px auto 40px; border-bottom: 2px solid var(--line); }
+.podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; max-width: 780px; margin: 40px auto 72px; border-bottom: 2px solid var(--line); }
+/* Golvet är blankt som en scen: stegen speglas svagt nedåt och tonar bort. Marginalen under ger plats åt speglingen.
+   Firefox saknar -webkit-box-reflect och visar då bara pallen utan spegling. */
+.step { -webkit-box-reflect: below 2px linear-gradient(transparent 65%, rgb(0 0 0 / .42)); }
 /* Mjuk skugga där pallen möter marken. */
 .podium::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: -14px; height: 28px; z-index: -1; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 20%, rgb(0 0 0 / .28), transparent 70%); filter: blur(4px); }
 .podium.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; }
 .podium.n1 { grid-template-columns: minmax(0, 260px); justify-content: center; }
 .place { --d: 0s; }
-.place-1 { order: 2; --medal: var(--gold); --medal-hi: var(--gold-hi); --h: 224px; --d: .3s; }
-.place-2 { order: 1; --medal: var(--silver); --medal-hi: var(--silver-hi); --h: 164px; --d: .15s; }
+.place-1 { order: 2; --medal: var(--gold); --medal-hi: var(--gold-hi); --h: 224px; --d: .16s; }
+.place-2 { order: 1; --medal: var(--silver); --medal-hi: var(--silver-hi); --h: 164px; --d: .08s; }
 .place-3 { order: 3; --medal: var(--bronze); --medal-hi: var(--bronze-hi); --h: 120px; }
 .place a { display: flex; flex-direction: column; align-items: center; text-align: center; color: inherit; text-decoration: none; border-radius: 10px 10px 0 0; }
 .who-top { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding: 0 4px 16px; }
 .medal { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; font: 600 1.35rem/1 var(--display); color: #000; background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal) 70%); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .15), 0 4px 12px rgb(0 0 0 / .18); }
 .place-1 .medal { width: 58px; height: 58px; font-size: 1.7rem; }
-.who-top strong { max-width: 100%; font: 600 1.3rem/1.15 var(--display); font-stretch: semi-condensed; overflow-wrap: anywhere; }
-.place-1 .who-top strong { font-size: 1.7rem; }
-.pts { font: 600 1.5rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.who-top strong { max-width: 100%; font: 600 1.2rem/1.15 var(--display); font-stretch: semi-condensed; overflow-wrap: normal; } /* fitNames() krymper långa namn */
+.place-1 .who-top strong { font-size: 1.5rem; }
+.pts { font: 600 1.5rem/1.2 var(--num); font-variant-numeric: tabular-nums; }
 .pts small { font: 400 .85rem var(--text); color: var(--muted); }
 .step { position: relative; overflow: hidden; display: grid; place-items: start center; width: 100%; height: var(--h); padding-top: 12px; border-radius: 10px 10px 0 0;
   background: linear-gradient(180deg, var(--medal-hi), var(--medal) 45%, color-mix(in srgb, var(--medal) 82%, #000) 100%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .35); }
@@ -138,38 +147,81 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .backdrop { position: absolute; left: 50%; bottom: 24px; z-index: -1; transform: translateX(-50%); pointer-events: none; user-select: none; white-space: nowrap;
   font: 600 clamp(6rem, 27vw, 24rem)/.8 var(--display); letter-spacing: -.03em; color: color-mix(in srgb, var(--ink) 6%, transparent); }
 
-/* Marginalerna på breda skärmar: fun facts som rullar till vänster och terminen i siffror till höger,
-   i samma kortstil och lika svaga, så att pallen och tabellen fortfarande bär sidan. */
+/* Marginalerna på breda skärmar: fun facts som rullar uppåt till vänster och de senaste resultaten som glider nedåt
+   till höger, ovanpå stjärnhimlen. Banden syns tydligt hela tiden och lyfts bara lite vid hover. */
 .margins { display: none; }
 @media (min-width: 1360px) {
   .margins { display: block; }
-  .belt, .side { position: fixed; top: 120px; bottom: 48px; width: min(260px, calc((100vw - 1040px) / 2 - 56px)); opacity: .5; transition: opacity .3s var(--ease); }
+  /* De följer med sidan när man scrollar, som stjärnhimlen, och slutar där innehållet slutar (--page-end sätts i paintSky). */
+  .belt, .side { position: absolute; top: 120px; height: calc(var(--page-end, 100vh) - 168px); width: min(260px, calc((100vw - 1040px) / 2 - 56px)); opacity: .82; transition: opacity .3s var(--ease); }
   .belt { left: 28px; overflow: hidden;
     -webkit-mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
   .side { right: 28px; display: flex; flex-direction: column; justify-content: center; }
-  .belt:hover, .side:hover { opacity: 1; }
+  .belt:hover, .side:hover { opacity: .92; }
   .belt:hover ul { animation-play-state: paused; }
   .belt ul, .side ol { margin: 0; padding: 0; list-style: none; }
   .belt ul { animation: belt-up 100s linear infinite; }
-  .belt li { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  .belt-big { font: 600 1.5rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .belt li { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 95%, transparent); }
+  .belt-big { font: 600 1.5rem/1.1 var(--num); font-variant-numeric: tabular-nums; }
   .belt strong { font: 500 .8rem/1.4 var(--text); color: var(--muted); }
   .belt p { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   /* Högra marginalen: senaste resultaten glider långsamt nedåt, åt motsatt håll mot bandet och i halva farten. */
-  .feed { display: flex; flex-direction: column; gap: 12px; opacity: var(--side-o, .55); }
-  .feed:hover { opacity: 1; }
+  .feed { display: flex; flex-direction: column; gap: 12px; }
   .feed-head { margin: 0; font: 500 .75rem/1.4 var(--text); color: var(--muted); }
   .feed-track { flex: 1; min-height: 0; overflow: hidden;
     -webkit-mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); mask: linear-gradient(transparent, #000 10%, #000 80%, transparent); }
   .feed ul { margin: 0; padding: 0; list-style: none; animation: belt-up 200s linear infinite reverse; }
   .feed:hover ul { animation-play-state: paused; }
-  .feed li { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .feed li { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-top: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
   .feed-meta { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .feed-pass { color: var(--good); font-weight: 600; }
   .feed-fail { color: var(--bad); font-weight: 600; }
   .feed-text { font-size: .85rem; line-height: 1.4; color: var(--muted); }
   .feed-text b { font-weight: 600; color: var(--ink); }
   .feed-note { font-size: .72rem; color: var(--muted); font-style: italic; }
+}
+/* Stjärnhimmel bakom sidan, bara utanför listans kanter. Den följer med när man scrollar och ritas i paintSky(). */
+#art { position: absolute; top: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  /* --l och --r är listans kanter (sätts i JS). Himlen tonar bort strax utanför dem och är tom emellan. */
+  -webkit-mask: linear-gradient(90deg, #000 calc(var(--l) - 64px), transparent var(--l), transparent var(--r), #000 calc(var(--r) + 64px));
+  mask: linear-gradient(90deg, #000 calc(var(--l) - 64px), transparent var(--l), transparent var(--r), #000 calc(var(--r) + 64px)); }
+#art svg { position: absolute; inset: 0; }
+#art .lines line { stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 1; }
+#art .star { fill: color-mix(in srgb, var(--ink) 40%, transparent); }
+#art .bright { fill: var(--ink); }
+#art .blue { fill: var(--liu); }
+#art .twinkle, #art .blue { animation: twinkle var(--t) ease-in-out var(--d) infinite alternate; }
+#art .halo-in { stop-color: color-mix(in srgb, var(--liu) 35%, transparent); }
+#art .halo-out { stop-color: transparent; }
+#art .halo { animation: twinkle 9s ease-in-out infinite alternate; }
+/* På ljus bakgrund blir stjärnbilderna grå streck som ser smutsiga ut. Där visas bara glesa, svaga prickar
+   och de blå stjärnorna, utan linjer och halo. */
+[data-theme=light] #art :is(.lines, .halo) { display: none; }
+[data-theme=light] #art .star:not(.blue) { fill: color-mix(in srgb, var(--ink) 18%, transparent); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme=dark]) #art :is(.lines, .halo) { display: none; }
+  :root:not([data-theme=dark]) #art .star:not(.blue) { fill: color-mix(in srgb, var(--ink) 18%, transparent); }
+}
+@keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
+
+/* Norrskensfläckar: stora, färglösa dis som andas och glider en aning. Ljust dis syns bara på mörk bakgrund,
+   så i ljust läge försvinner de, vilket är meningen. Ljuset i mitten får vara i fred. */
+#art .glow { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: calc(var(--s) / 2.4); border-radius: 50%;
+  /* Svag kärna och lång utfasning, så att fläcken mest märks som ett dis i mörkret. */
+  background: radial-gradient(closest-side, rgb(255 255 255 / .07), rgb(255 255 255 / .03) 50%, transparent); filter: blur(36px);
+  transform: translate(-50%, -50%) rotate(var(--r)); animation: glow var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes glow {
+  from { opacity: .4; transform: translate(-50%, -50%) rotate(var(--r)) scaleX(.85); }
+  to { opacity: .9; transform: translate(-46%, -54%) rotate(calc(var(--r) + 8deg)) scaleX(1.15); }
+}
+
+/* Stjärnfall: en kort ljusstrimma som drar förbi uppe till höger ungefär var 25:e sekund. */
+#art .shoot { position: absolute; top: 140px; right: 2%; width: 160px; height: 1px; opacity: 0;
+  background: linear-gradient(90deg, var(--liu), transparent); transform: rotate(-24deg); animation: shoot 26s ease-in 6s infinite; }
+@keyframes shoot {
+  0%, 94% { opacity: 0; translate: 0 0; }
+  95% { opacity: 1; }
+  100% { opacity: 0; translate: -200px 90px; }
 }
 @keyframes belt-up { to { transform: translateY(-50%); } }
 
@@ -180,7 +232,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 40px 0 0; padding: 0; list-style: none; }
 .facts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 24px; }
 .fact { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.fact-big { font: 600 2rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.fact-big { font: 600 2rem/1.1 var(--num); font-variant-numeric: tabular-nums; }
 .fact strong { font: 500 .875rem/1.4 var(--text); color: var(--muted); }
 .fact p { margin: 4px 0 0; }
 .fact a { margin-top: auto; padding-top: 8px; font-size: .85rem; color: var(--accent); }
@@ -193,7 +245,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .who-text small { font-size: .78rem; color: var(--muted); }
 .finish { display: block; margin-top: 4px; color: var(--muted); }
 .finish.late { color: var(--bad); }
-.board { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.board { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: clip; } /* clip, inte hidden: hidden gör den till en scrollbehållare och då följer raderna inte sidans scroll */
 .board-head, .people a { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding-inline: 16px; }
 .board-head { padding-block: 12px; border-bottom: 1px solid var(--line); background: var(--bg); font-size: .8rem; font-weight: 500; color: var(--muted); }
 .board-head span:last-child { text-align: right; }
@@ -201,7 +253,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .people li + li a { border-top: 1px solid var(--line); }
 .people a:hover { background: var(--soft); }
 .people a:hover strong { color: var(--accent); }
-.rank { font: 600 .95rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--muted); }
+.rank { font: 600 .95rem/1 var(--num); font-variant-numeric: tabular-nums; color: var(--muted); }
 .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .who strong { font-weight: 600; overflow-wrap: anywhere; }
 .avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); font: 600 .85rem/1 var(--display); color: var(--muted); }
@@ -210,7 +262,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .avatar.m2 { background: var(--silver); }
 .avatar.m3 { background: var(--bronze); }
 .hp { text-align: right; white-space: nowrap; }
-.hp b { font: 600 1.1rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.hp b { font: 600 1.1rem/1 var(--num); font-variant-numeric: tabular-nums; }
 .hp small { font-size: .78rem; }
 
 .bar { display: block; position: relative; height: 14px; background: var(--line); margin: 8px 0 6px; }
@@ -243,7 +295,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 32px; font-size:
 .summary > div:first-child { grid-column: 1 / -1; border-top: 0; padding-top: 0; margin-bottom: 20px; }
 .summary h2 { font: 500 .875rem/1.4 var(--text); color: var(--muted); }
 .summary p { font-size: .94rem; }
-.summary .big { font: 600 2.75rem/1.1 var(--display); font-stretch: semi-condensed; font-variant-numeric: tabular-nums; margin: 4px 0 8px; min-height: 50px; }
+.summary .big { font: 600 2.75rem/1.1 var(--num); font-stretch: semi-condensed; font-variant-numeric: tabular-nums; margin: 4px 0 8px; min-height: 50px; }
 .big small { font: 500 1.1rem var(--display); }
 
 .term { margin-top: 48px; }
@@ -303,7 +355,8 @@ input.search:not([type=checkbox]) { max-width: 360px; margin-bottom: 12px; }
 .stat-course:first-child { border-top: 1px solid var(--line); margin-top: 12px; }
 .stat-course summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 8px; cursor: pointer; }
 .stat-course summary:hover { background: var(--surface); }
-.stat-course summary b { font: 600 1.25rem var(--display); font-variant-numeric: tabular-nums; }
+.stat-course summary b { font: 600 1.25rem var(--num); font-variant-numeric: tabular-nums; }
+.stat-course summary > span:last-child { flex: none; white-space: nowrap; } /* "73 % klarar" håller ihop */
 .stat-course[open] { padding: 0 8px 12px; }
 .stat-course[open] summary { margin-inline: -8px; }
 .stat-course .sitting { grid-template-columns: 92px 1fr; }
@@ -342,20 +395,27 @@ footer button { margin: 4px 8px 0 -8px; }
 .r-fail { color: var(--bad); }
 .r-skip { color: var(--muted); }
 
-/* Animationer när man kommer till en sida (#app får klassen animate, se render()). */
-@keyframes rise { from { transform: scaleY(0); } }
-@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+/* Animationer när man kommer till en sida (#app får klassen animate, se render()).
+   En sammanhållen rörelse på under en sekund: rubriken tonar in, pallen avtäcks nerifrån och upp, och
+   tabellen och marginalerna tonar in efteråt. Bara opacitet, korta förflyttningar och klippning, inget som
+   trycks ihop eller studsar. */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }
+/* Stegen avtäcks nerifrån (clip-path) i stället för att skalas upp, så att gradienten, kanten och speglingen
+   ser rätt ut hela vägen. */
+@keyframes rise { from { clip-path: inset(100% 0 0 0 round 10px 10px 0 0); } to { clip-path: inset(0 0 0 0 round 10px 10px 0 0); } }
 @keyframes grow { from { transform: scaleX(0); } }
-.arrive .home-head > * { animation: enter .4s var(--ease) both; }
+.arrive .home-head > * { animation: enter .5s var(--ease) both; }
+.arrive .home-head > :nth-child(2) { animation-delay: 60ms; }
+.arrive .home-head > :nth-child(n+3) { animation-delay: 120ms; }
 /* Ljuset tänds när sidan öppnas: det tonar in och sprider sig nedåt från toppen medan pallen reser sig. */
 .arrive .home-head::before { transform-origin: top; animation: light-on 1.4s var(--ease) .1s both; }
-.animate .backdrop { animation: backdrop-in 1s var(--ease) .2s both; }
-@keyframes backdrop-in { from { opacity: 0; transform: translateX(-50%) translateY(24px); } }
 @keyframes light-on { from { opacity: 0; transform: translateX(-50%) scaleY(.35); } }
-.animate .step { transform-origin: bottom; animation: rise .6s var(--ease) both; animation-delay: var(--d); }
-.animate .who-top { animation: enter .4s var(--ease) both; animation-delay: calc(var(--d) + .4s); }
-.animate .board { animation: enter .4s var(--ease) both .8s; }
-.animate .people li { animation: enter .4s var(--ease) both; animation-delay: calc(.9s + min(var(--i, 0), 6) * 50ms); }
+.animate .backdrop { animation: fade 1.2s var(--ease) .15s both; }
+.animate .step { animation: rise .7s var(--ease) both; animation-delay: calc(.15s + var(--d)); }
+.animate .who-top { animation: enter .5s var(--ease) both; animation-delay: calc(.45s + var(--d)); }
+.animate .board { animation: enter .5s var(--ease) both .7s; }
+.arrive .margins > * { animation: fade 1s var(--ease) both .9s; }
 .animate .fill, .animate .gap { transform-origin: left; animation: grow .6s var(--ease) both; animation-delay: .1s; }
 
 .animate .panel.from-right { animation: slide-right .3s var(--ease) backwards; }
@@ -363,14 +423,24 @@ footer button { margin: 4px 8px 0 -8px; }
 @keyframes slide-right { from { opacity: 0; transform: translateX(12px); } }
 @keyframes slide-left { from { opacity: 0; transform: translateX(-12px); } }
 
-.animate .fact { animation: enter .4s var(--ease) both; animation-delay: calc(.1s + min(var(--i, 0), 6) * 50ms); }
-.animate .predict.board { animation-delay: .4s; }
-.animate .predict .people li { animation-delay: calc(.5s + var(--i, 0) * 50ms); }
-.animate .fine { animation: enter .4s var(--ease) both .6s; }
+.animate .fact { animation: enter .5s var(--ease) both; animation-delay: calc(.1s + min(var(--i, 0), 5) * 40ms); }
+.animate .predict.board { animation-delay: .35s; }
+.animate .fine { animation: enter .5s var(--ease) both .6s; }
+/* Det som ligger under skärmkanten glider fram när man scrollar dit, så att den sista biten av sidan känns
+   som en del av den. Animationen följer scrollen (view()), inte tiden. Den använder translate och filter,
+   så den krockar inte med öppningsanimationen, som använder transform och opacity. */
+@keyframes reveal { from { filter: opacity(0); translate: 0 28px; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .people li, .fact, .courses > li, .stat-course { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .animate .fact { animation: enter .5s var(--ease) both, reveal linear both; animation-timeline: auto, view(); animation-range: normal, entry 0% entry 90%;
+      animation-delay: calc(.1s + min(var(--i, 0), 5) * 40ms), 0s; }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pop { animation-duration: .01s; animation-delay: 2s; }
-  .animate *, .arrive *, .arrive .home-head::before, .belt ul, .feed ul { animation: none !important; }
+  .animate *, .arrive *, .arrive .home-head::before, .belt ul, .feed ul, #art *, .people li, .fact, .courses > li, .stat-course { animation: none !important; }
   .tab-indicator, button { transition: none; }
 }
 
@@ -383,7 +453,7 @@ footer button { margin: 4px 8px 0 -8px; }
   .home-head h1 { font-size: 2.25rem; }
   .facts, .facts.three { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
   .tabs button { padding: 6px 12px; }
-  .podium { gap: 8px; margin: 32px auto 32px; }
+  .podium { gap: 8px; margin: 32px auto 56px; }
   .place-1 { --h: 156px; }
   .place-2 { --h: 112px; }
   .place-3 { --h: 84px; }
