@@ -300,14 +300,41 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 #art .halo-in { stop-color: color-mix(in srgb, var(--liu) 35%, transparent); }
 #art .halo-out { stop-color: transparent; }
 #art .halo { animation: twinkle 9s ease-in-out infinite alternate; }
-/* På ljus bakgrund blir stjärnbilderna grå streck som ser smutsiga ut. Där visas bara glesa, svaga prickar
-   och de blå stjärnorna, utan linjer och halo. */
-[data-theme=light] #art :is(.lines, .halo) { display: none; }
-[data-theme=light] #art .star:not(.blue) { fill: color-mix(in srgb, var(--ink) 18%, transparent); }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme=dark]) #art :is(.lines, .halo) { display: none; }
-  :root:not([data-theme=dark]) #art .star:not(.blue) { fill: color-mix(in srgb, var(--ink) 18%, transparent); }
-}
+/* I ljust läge är det dag: inga stjärnor, i stället svaga guldiga solstrålar som fläktar ut från solen bakom pallen.
+   Stjärnor på ljus bakgrund blev ett mönster ovanpå sidan i stället för en del av scenen. */
+#rays { display: none; }
+[data-theme=light] #art :is(svg, .glow, .shoot) { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) #art :is(svg, .glow, .shoot) { display: none; } }
+[data-theme=light] #rays { display: block; position: absolute; top: 0; left: 0; right: 0; z-index: -1; pointer-events: none;
+  /* Två strålmönster med olika avstånd ovanpå varandra ger ojämna strålar, breda och smala, starka och svaga,
+     som riktigt ljus genom dis. Under dem ett varmt sken där solen står. Tonen är pallens guld, så att strålarna hör ihop med förstaplatsen. */
+  background:
+    repeating-conic-gradient(from 0deg at var(--cx) var(--cy), transparent 0deg 1deg, rgb(222 170 40 / .16) 3.5deg, transparent 6deg 17deg),
+    repeating-conic-gradient(from 6deg at var(--cx) var(--cy), transparent 0deg 2deg, rgb(240 200 80 / .12) 5deg, transparent 8deg 23deg),
+    radial-gradient(circle at var(--cx) var(--cy), rgb(245 205 90 / .26), transparent 640px);
+  filter: blur(5px);
+  /* Strålarna börjar en bit ovanför solkanten och tonar bort uppåt, och är svagare rakt bakom rubriken och pallen. */
+  -webkit-mask: radial-gradient(circle at var(--cx) var(--cy), transparent 120px, #000 300px, rgb(0 0 0 / .45) 700px, transparent 1150px),
+    linear-gradient(90deg, #000 15%, rgb(0 0 0 / .4) 38%, rgb(0 0 0 / .4) 62%, #000 85%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at var(--cx) var(--cy), transparent 120px, #000 300px, rgb(0 0 0 / .45) 700px, transparent 1150px),
+    linear-gradient(90deg, #000 15%, rgb(0 0 0 / .4) 38%, rgb(0 0 0 / .4) 62%, #000 85%);
+  mask-composite: intersect; }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) #rays { display: block; position: absolute; top: 0; left: 0; right: 0; z-index: -1; pointer-events: none;
+  /* Två strålmönster med olika avstånd ovanpå varandra ger ojämna strålar, breda och smala, starka och svaga,
+     som riktigt ljus genom dis. Under dem ett varmt sken där solen står. Tonen är pallens guld, så att strålarna hör ihop med förstaplatsen. */
+  background:
+    repeating-conic-gradient(from 0deg at var(--cx) var(--cy), transparent 0deg 1deg, rgb(222 170 40 / .16) 3.5deg, transparent 6deg 17deg),
+    repeating-conic-gradient(from 6deg at var(--cx) var(--cy), transparent 0deg 2deg, rgb(240 200 80 / .12) 5deg, transparent 8deg 23deg),
+    radial-gradient(circle at var(--cx) var(--cy), rgb(245 205 90 / .26), transparent 640px);
+  filter: blur(5px);
+  /* Strålarna börjar en bit ovanför solkanten och tonar bort uppåt, och är svagare rakt bakom rubriken och pallen. */
+  -webkit-mask: radial-gradient(circle at var(--cx) var(--cy), transparent 120px, #000 300px, rgb(0 0 0 / .45) 700px, transparent 1150px),
+    linear-gradient(90deg, #000 15%, rgb(0 0 0 / .4) 38%, rgb(0 0 0 / .4) 62%, #000 85%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle at var(--cx) var(--cy), transparent 120px, #000 300px, rgb(0 0 0 / .45) 700px, transparent 1150px),
+    linear-gradient(90deg, #000 15%, rgb(0 0 0 / .4) 38%, rgb(0 0 0 / .4) 62%, #000 85%);
+  mask-composite: intersect; } }
 @keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
 
 /* Norrskensfläckar: stora, färglösa dis som andas och glider en aning. Ljust dis syns bara på mörk bakgrund,

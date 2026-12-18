@@ -237,6 +237,7 @@ function paintSky() {
   // Den gamla himlen tas bort innan höjden mäts. Annars ärver en kort sida höjden från en lång sida man just
   // lämnat, och botten blir för djup.
   document.getElementById("art")?.remove();
+  document.getElementById("rays")?.remove();
   const main = app.getBoundingClientRect();
   // body.offsetHeight räknar bara det vanliga innehållet. scrollHeight skulle även räkna med himlen och
   // element mitt i en animation, och då kan sidan ärva en djup botten från fliken man just lämnat.
@@ -304,12 +305,19 @@ function paintSky() {
       ["--r", `${-40 + rnd() * 80}deg`], ["--t", `${14 + rnd() * 16}s`], ["--d", `${-rnd() * 30}s`]]) g.style.setProperty(k, v);
     return g;
   });
+  // Solstrålar för ljust läge: de utgår från mitten av horisonten under pallen, där solen står.
+  // De ligger utanför himlens mask, så att de fläktar ut bakom hela pallen och inte bara i marginalerna.
+  const rays = h("div", { id: "rays", "aria-hidden": "true" });
+  const arena = app.querySelector(".arena")?.getBoundingClientRect();
+  rays.style.setProperty("--cx", `${W / 2}px`);
+  rays.style.setProperty("--cy", `${arena ? arena.bottom + scrollY : 600}px`);
   const sky = h("div", { id: "art", "aria-hidden": "true" }, spots, h("i", { class: "shoot" }), svg);
   sky.style.setProperty("--l", `${col.l}px`);
   sky.style.setProperty("--r", `${col.r}px`);
   sky.style.setProperty("width", `${W}px`);
   sky.style.setProperty("height", `${H}px`);
-  document.body.prepend(sky);
+  rays.style.setProperty("height", `${H}px`);
+  document.body.prepend(rays, sky);
   placePlanet(H);
 }
 
