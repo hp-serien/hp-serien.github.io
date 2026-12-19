@@ -43,7 +43,7 @@ Sentence case everywhere: no uppercase labels and no wide letter spacing. Weight
 
 ## Spacing and layout
 
-4px base: 4, 8, 12, 16, 24, 32, 48, 64. Content width 1040px with 20px side padding. The podium is at most 780px and centered; the table uses the full width. Below 760px the podium shrinks.
+4px base: 4, 8, 12, 16, 24, 32, 48, 64. Content width 1040px with 20px side padding. The podium is at most 780px and centered; the table uses the full width. Below 760px the podium shrinks. Large vertical spacing, the podium, its medals and the home title also follow the window height through `--u`, a "pixel" that is 1px from 900px height and shrinks to 0.4px in low windows, so the podium and places 4–6 fit on the first screen. Write such sizes as `calc(40 * var(--u))`. Phones keep `--u` at 1px.
 
 ## Shape and depth
 
