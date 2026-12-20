@@ -63,13 +63,13 @@ function formBadge(f) {
 
 /** Mätare med en ruta per läsår. Den ljusa delen är det som saknas fram till planen. */
 function progressBar(pr, big = false) {
-  const label = `${fmt(pr.earned)} of ${pr.total} hp, plan ${fmt(pr.expected)} hp`;
+  const label = `${pr.earned ? `${fmt(pr.earned)} of ${pr.total} hp` : "No results yet"}, plan ${fmt(pr.expected)} hp`;
   const share = (hp) => Math.min(100, (hp / pr.total) * 100);
   const at = share(pr.expected);
   const mark = h("span", { class: "plan-mark" });
   mark.style.left = `${at}%`;
   const bar = h("span", { class: "bar", role: "img", "aria-label": label, title: label },
-    h("span", { class: "gap", width: `${at}%` }),
+    pr.earned > 0 && h("span", { class: "gap", width: `${at}%` }), // utan resultat vet vi inte om något saknas
     h("span", { class: "fill", width: `${share(pr.earned)}%` }), mark);
   if (!big) return bar;
   const plan = h("span", { class: "plan-label" }, `Plan ${fmt(pr.expected)} hp`);
@@ -81,6 +81,7 @@ function progressBar(pr, big = false) {
 }
 
 function diffText(pr) {
+  if (!pr.earned) return "No results yet"; // som i listan: noll hp betyder nästan alltid att intygen inte är inlästa
   if (Math.abs(pr.diff) < 0.5) return "On plan";
   return pr.diff > 0 ? `${fmt(pr.diff)} hp ahead of plan` : `${fmt(-pr.diff)} hp behind plan`;
 }
@@ -186,8 +187,10 @@ function placeIndicator() {
   fromIndicator = null;
 }
 addEventListener("resize", () => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
-// Måtten beror på typsnittet, så de räknas om när typsnitten har laddats.
-document.fonts.ready.then(() => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
+// Måtten beror på typsnittet, så de räknas om när det har laddats. fonts.ready räcker inte: den är klar direkt om
+// ingen text har bett om typsnittet än, och då mäts namnen på pallen med reservtypsnittet. load() hämtar det på en gång.
+document.fonts.load('600 1rem "Chakra Petch"').catch(() => {}) // utan typsnittet gäller måtten för reservtypsnittet
+  .then(() => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
 
 /**
  * Strecket under den aktiva länken i sidhuvudet. Vid sidbyte sträcker det sig över till den nya länken: framkanten
@@ -605,8 +608,8 @@ function viewProfile(id) {
         h("button", { onclick: () => editProfileDialog(p) }, "Edit"))),
     h("section", { class: "summary", "aria-label": "Summary" },
       h("div", {}, h("h2", {}, "Credits"),
-        h("p", { class: "big" }, fmt(pr.earned), h("small", {}, ` of ${pr.total} hp`)), progressBar(pr, true),
-        h("p", {}, `${diffText(pr)}. ${fmt(Math.max(0, pr.total - pr.earned))} hp left to graduate.`,
+        h("p", { class: "big" }, pr.earned ? fmt(pr.earned) : "–", h("small", {}, ` of ${pr.total} hp`)), progressBar(pr, true),
+        h("p", {}, `${diffText(pr)}.`, pr.earned > 0 && ` ${fmt(Math.max(0, pr.total - pr.earned))} hp left to graduate.`,
           pr.extra ? ` Plus ${fmt(pr.extra)} optional hp.` : "")),
       h("div", {}, h("h2", {}, "Form"), h("p", { class: "big" }, formBadge(f)), dots(M.written(list)),
         h("p", {}, f.text, written ? ` Passed ${passed} of ${written} exams sat.` : "")),

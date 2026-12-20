@@ -18,9 +18,9 @@
   --bad: light-dark(#b3261e, #ff9c92);
   --bad-soft: light-dark(#fcebe9, #45201d);
   --g-U: light-dark(#cfd6da, #4b4b4e);
-  --g-3: light-dark(#99e3f5, #1d6379);
-  --g-4: light-dark(#00b9e7, #00a3cc);
-  --g-5: light-dark(#00586f, #a8ebfb);
+  --g-3: light-dark(#35b4d8, #1d6379);
+  --g-4: light-dark(#00809c, #00a3cc);
+  --g-5: light-dark(#004355, #a8ebfb);
   --gold: light-dark(#e2ae2c, #c99a2a);
   --silver: light-dark(#aeb9c2, #8f9ba5);
   --bronze: light-dark(#c47d43, #a96b39);
@@ -74,8 +74,8 @@ button:disabled { opacity: .55; cursor: wait; }
 .quiet { border-color: transparent; background: none; color: var(--accent); padding: 4px 8px; }
 .quiet:hover { background: var(--soft); border-color: transparent; }
 .danger { color: var(--bad); }
-input:not([type=checkbox]), select { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-input:not([type=checkbox]):hover, select:hover { border-color: var(--muted); }
+input:not([type=checkbox]), select { width: 100%; padding: 8px 12px; border: 1px solid var(--muted); border-radius: var(--r); background: var(--surface); } /* --muted: kanten ska synas (3:1), det gör inte --line */
+input:not([type=checkbox]):hover, select:hover { border-color: var(--ink); }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; cursor: pointer; }
 
 /* Sidhuvud utan rad: ikonen i vänster hörn, temaknappen i höger hörn som en spegling av den och länkarna i mitten,
@@ -121,7 +121,7 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; margin-top: calc(16 * var(--u)); }
 .tabs { position: relative; display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .nowrap { white-space: nowrap; }
-.tabs button { white-space: nowrap; border: 0; border-radius: 7px; background: none; padding: 6px 16px; font: 500 .875rem/1.2 var(--text); color: var(--muted); }
+.tabs button { white-space: nowrap; border: 0; border-radius: 7px; background: none; padding: 8px 16px; font: 500 .875rem/1.2 var(--text); color: var(--muted); }
 .tabs button { position: relative; z-index: 1; transition: color .16s var(--ease); }
 .tabs button:not(:disabled):hover { color: var(--ink); }
 .tabs button[aria-pressed=true] { color: var(--ink); }
@@ -271,8 +271,15 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .ov-feed { grid-row: span 2; }
 .ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
 .ov-head h2 { margin: 0; font: 500 .8rem/1.4 var(--text); color: var(--muted); }
-.ov-link { padding: 0; border: 0; background: none; font: 500 .8rem/1.4 var(--text); color: var(--accent); text-decoration: none; cursor: pointer; }
+/* Luften runt texten gör klickytan större, och den negativa marginalen tar tillbaka platsen så att inget flyttas. */
+.ov-link { padding: 4px 8px; margin: -4px -8px; border: 0; background: none; font: 500 .8rem/1.4 var(--text); color: var(--accent); text-decoration: none; cursor: pointer; }
 .ov-link:hover { text-decoration: underline; }
+/* Fingrar behöver större ytor än en muspekare: 44 px. */
+@media (pointer: coarse) {
+  .tabs { margin-block: -8px; } /* tar igen höjden, så att hela pallen fortfarande ryms på första skärmen */
+  .tabs button { min-height: 44px; }
+  .ov-link { padding: 13px 12px; margin: -13px -12px; }
+}
 .ov-list { margin: 0; padding: 0; list-style: none; }
 .ov-list li { display: flex; flex-direction: column; gap: 4px; padding-block: 12px; }
 .ov-list li:first-child { padding-top: 0; }
@@ -442,7 +449,8 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .cleared .term-head { border-color: var(--liu); }
 .cleared .term-head > .muted { color: var(--accent); }
 .courses > li { border-bottom: 1px solid var(--line); }
-.course { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 130px 104px; gap: 16px; align-items: center; min-height: 60px; }
+/* Varje rad är ett eget rutnät, så kolumnerna hamnar bara i linje om de har fast bredd. 165px är plats för åtta prickar (dots()). */
+.course { display: grid; grid-template-columns: 20px minmax(0, 1fr) 165px 130px 104px; gap: 16px; align-items: center; min-height: 60px; }
 
 .name { display: flex; flex-direction: column; line-height: 1.35; text-align: left; }
 .course .name { align-self: stretch; justify-content: center; padding: 8px 0; cursor: pointer; }
@@ -467,7 +475,9 @@ button.name:hover { color: var(--accent); }
 .exam-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 16px; margin-top: 24px; }
 .exam-head h3 { font: 600 .875rem var(--text); }
 .module { margin: 12px 0 16px; }
-.sitting { display: grid; grid-template-columns: 92px minmax(120px, 1fr) auto; gap: 16px; align-items: center; padding: 8px 0; }
+/* Raderna delar listans kolumner (subgrid), så att alla staplar blir lika långa även när bara en rad har ett resultat. */
+.module > ul { display: grid; grid-template-columns: 92px minmax(120px, 1fr) auto; column-gap: 16px; }
+.sitting { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 16px; align-items: center; padding: 8px 0; }
 .sitting time { font-variant-numeric: tabular-nums; font-size: .9rem; }
 .dist { display: flex; gap: 2px; height: 10px; }
 .g { display: block; background: var(--g-3); }
@@ -512,7 +522,7 @@ dialog::backdrop { background: rgb(5 10 12 / .6); }
 .pop b { white-space: nowrap; font-family: var(--display); color: var(--liu); }
 @keyframes pop { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 dialog input[type=search] { margin: 16px 0 8px; }
-.field textarea { display: block; width: 100%; margin: 4px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 400 .8rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; resize: vertical; }
+.field textarea { display: block; width: 100%; margin: 4px 0; padding: 8px 12px; border: 1px solid var(--muted); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 400 .8rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; resize: vertical; }
 .found { display: block; margin-top: -8px; color: var(--accent); }
 .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .field { display: block; margin: 16px 0; font-weight: 600; }
@@ -522,7 +532,7 @@ dialog input[type=search] { margin: 16px 0 8px; }
 .actions .danger { margin-right: auto; }
 
 footer button { margin: 4px 8px 0 -8px; }
-.tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: var(--r); font-size: 13px; font-weight: 600; line-height: 1; }
+.tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--muted); border-radius: var(--r); font-size: 13px; font-weight: 600; line-height: 1; }
 .tick.on { background: var(--liu); border-color: var(--liu); color: var(--on-liu); }
 .tick.part { border-color: var(--liu); }
 .modules label:not(:has(input)), label.name:not(:has(input)) { cursor: default; }
@@ -603,7 +613,7 @@ footer button { margin: 4px 8px 0 -8px; }
   .home-head { padding-top: calc(32 * var(--u)); }
   .home-head h1 { font-size: 2.25rem; }
   .facts, .facts.three { grid-template-columns: minmax(0, 1fr); margin-top: calc(28 * var(--u)); }
-  .tabs button { padding: 6px 12px; }
+  .tabs button { padding: 8px 12px; }
   .podium { gap: 8px; margin: calc(32 * var(--u)) auto 0; }
   .stage { --lift: 112px; }
   .stage > .below { margin-top: 88px; }

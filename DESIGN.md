@@ -13,7 +13,7 @@ Each token has a light and a dark value (`light-dark()`). The dark neutrals are 
 | `--bg` | `#f4f5f3` | `#0d0d0e` | Page background |
 | `--surface` | `#ffffff` | `#171718` | Row hover, inputs, dialogs, module lists, rank circles |
 | `--ink` | `#0b1215` | `#efefef` | Text, term rules |
-| `--muted` | `#566269` | `#a3a3a6` | Secondary text, labels |
+| `--muted` | `#566269` | `#a3a3a6` | Secondary text, labels, borders of fields and checkboxes (3:1) |
 | `--line` | `#dbe0e1` | `#2c2c2e` | Borders, dividers, empty bars |
 | `--liu` | `#00b9e7` | `#00b9e7` | Brand: filled bars, primary buttons, active tab |
 | `--on-liu` | `#000000` | `#000000` | Text on cyan |
@@ -43,7 +43,7 @@ Sentence case everywhere: no uppercase labels and no wide letter spacing. Weight
 
 ## Spacing and layout
 
-4px base: 4, 8, 12, 16, 24, 32, 48, 64. Content width 1040px with 20px side padding. The podium is at most 780px and centered; the table uses the full width. Below 760px the podium shrinks. Large vertical spacing, the podium, its medals and the home title also follow the window height through `--u`, a "pixel" that is 1px from 900px height and shrinks to 0.4px in low windows, so the podium and places 4–6 fit on the first screen. Write such sizes as `calc(40 * var(--u))`. Phones keep `--u` at 1px.
+4px base: 4, 8, 12, 16, 24, 32, 48, 64. Content width 1040px with 20px side padding. The podium is at most 780px and centered; the table uses the full width. Below 760px the podium shrinks. Click areas are at least 24px, and tabs and card links 44px on touch screens (`pointer: coarse`). Large vertical spacing, the podium, its medals and the home title also follow the window height through `--u`, a "pixel" that is 1px from 900px height and shrinks to 0.4px in low windows, so the podium and places 4–6 fit on the first screen. Write such sizes as `calc(40 * var(--u))`. Phones keep `--u` at 1px.
 
 ## Shape and depth
 
@@ -62,6 +62,7 @@ Radius `--r` 6px on buttons, inputs, badges and dialogs; 10px on the tab group a
 - **Fact card** (`.fact`): surface card with the table's border and radius. A big number in `--display` and `--ink`, a small sentence-case label in `--muted`, one or two sentences, and a link to the person when the fact is about someone. Three in a row on Predictions, an auto-filling grid on Fun facts, one column on phones.
 - **Predictions**: three fact cards (first to graduate, biggest climber or furthest from graduating, highest pace), then the table sorted by predicted hp at the end of the term. The rank cell shows the move from today's place in `--good` or `--bad`; under the name sits the pace in hp per term with a trend arrow and the form. The model is `predict()` in `js/model.js`.
 - **Fun facts**: fact cards from `js/facts.js`. Each rule returns a fact only when the data supports it, so the tab grows as results are filled in. Program-wide facts from the grade statistics always show.
+- **Empty profile**: no results means unknown, not behind. The table and the profile both say "No results yet", and the bar shows only the plan.
 - **Bars**: one segment per study year, cyan for earned hp, light cyan for the gap to the plan, an ink tick for the plan.
 - **Buttons**: primary is cyan with black text; secondary has a line border on `--surface`; quiet is accent text without a border.
 - **Profile and exam pages**: a plain head with a thin line under it, then the content.
