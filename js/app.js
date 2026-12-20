@@ -156,7 +156,7 @@ function setTab(key) {
   const order = TABS.map((t) => t.key);
   slide = order.indexOf(key) > order.indexOf(tab) ? "right" : "left";
   const old = app.querySelector(".tab-indicator");
-  fromIndicator = old && { x: old.style.getPropertyValue("--x"), w: old.style.getPropertyValue("--w") };
+  fromIndicator = old && { x: old.offsetLeft + parseFloat(old.style.getPropertyValue("--x")), w: old.offsetWidth };
   tab = key;
   render();
 }
@@ -171,20 +171,25 @@ function tabs() {
       }, t.label)));
 }
 
-/** Lägger markeringen under vald flik. Efter ett flikbyte startar den där den var och glider dit. */
+/**
+ * Lägger markeringen under vald flik. Efter ett flikbyte glider den dit från den gamla fliken. Den får sin nya bredd
+ * direkt och ritas sedan från det gamla läget med transform (FLIP), så att webbläsaren inte räknar om layouten i varje bildruta.
+ */
 function placeIndicator() {
   const group = app.querySelector(".tabs");
   const mark = group?.querySelector(".tab-indicator");
   const button = group?.querySelector('[aria-pressed="true"]');
   if (!mark || !button) return;
-  const set = (x, w) => { mark.style.setProperty("--x", x); mark.style.setProperty("--w", w); };
-  group.classList.add("still");
-  if (fromIndicator) set(fromIndicator.x, fromIndicator.w);
-  else set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
-  mark.getBoundingClientRect(); // låser startläget innan övergången slås på
-  group.classList.remove("still");
-  set(`${button.offsetLeft}px`, `${button.offsetWidth}px`);
+  const from = fromIndicator;
   fromIndicator = null;
+  const x = button.offsetLeft, w = button.offsetWidth;
+  mark.style.setProperty("--x", `${x}px`);
+  mark.style.setProperty("--w", `${w}px`);
+  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  mark.animate([
+    { transform: `translateX(${from.x}px) scaleX(${from.w / w})` },
+    { transform: `translateX(${x}px)` },
+  ], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)" });
 }
 addEventListener("resize", () => { placeIndicator(); placeNavMark(true); fitNames(); paintSky(); });
 // Måtten beror på typsnittet, så de räknas om när det har laddats. fonts.ready räcker inte: den är klar direkt om
@@ -232,7 +237,7 @@ function seeded(seed) {
 }
 
 /**
- * Stjärnhimmel bakom hela sidan: stjärnbilder, några ljusa stjärnor med halo, ett stjärnfall då och då
+ * Stjärnhimmel bakom hela sidan: små stjärnor, några ljusa med halo, ett stjärnfall då och då
  * och några svaga dis. Bara utanför listans kanter, så att mittkolumnen är helt ren.
  * Ritas om efter varje rendering, eftersom sidans höjd och terminsnamnets plats ändras.
  */
@@ -255,7 +260,8 @@ function paintSky() {
   // Mittkolumnen: innehållets kanter (samma som listans), plus lite luft. Där ritas ingenting.
   const col = { l: main.left + 20 - 24, r: main.right - 20 + 24 };
   const inFree = (x) => x > col.l && x < col.r;
-  const crosses = (a, b) => [0.25, 0.5, 0.75].some((k) => inFree(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k));
+  // Hörnen med loggan och temaknappen hålls också fria, så att ingen stjärna ser ut som en del av dem.
+  const inCorner = (x, y) => y < 80 && (x < 80 || x > W - 80);
 
   const rnd = seeded(2024);
   const stars = [];
@@ -263,7 +269,7 @@ function paintSky() {
   for (let tries = 0; stars.length < want && tries < want * 20; tries++) {
     const x = rnd() * W, y = rnd() * H;
     const off = Math.abs(x - W / 2) / (W / 2);
-    if (!inFree(x, y) && rnd() < 0.15 + off) stars.push({ x, y, r: 0.5 + rnd() ** 2 * 1.6 });
+    if (!inFree(x) && !inCorner(x, y) && rnd() < 0.15 + off) stars.push({ x, y, r: 0.5 + rnd() ** 2 * 1.6 });
   }
 
   const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
@@ -272,15 +278,6 @@ function paintSky() {
   const defs = el("defs");
   defs.append(halo);
   svg.append(defs);
-
-  // Stjärnbilder: varje stjärna binds till sin närmaste granne, ibland två, så länge linjen inte går genom den fria ytan.
-  const lines = el("g", { class: "lines" });
-  for (const [i, a] of stars.entries()) {
-    const near = stars.map((b, j) => ({ b, j, d: Math.hypot(a.x - b.x, a.y - b.y) }))
-      .filter((n) => n.j > i && n.d < 150 && !crosses(a, n.b)).sort((x, y) => x.d - y.d);
-    for (const n of near.slice(0, rnd() < 0.6 ? 1 : 2)) lines.append(el("line", { x1: a.x, y1: a.y, x2: n.b.x, y2: n.b.y }));
-  }
-  svg.append(lines);
 
   for (const s of stars) {
     const bright = s.r > 1.5;
@@ -310,17 +307,18 @@ function paintSky() {
   });
   // Solstrålar för ljust läge: de utgår från mitten av horisonten under pallen, där solen står.
   // De ligger utanför himlens mask, så att de fläktar ut bakom hela pallen och inte bara i marginalerna.
-  const rays = h("div", { id: "rays", "aria-hidden": "true" });
+  // Bara på startsidan: de andra sidorna har ingen sol som strålarna kan komma från.
+  const rays = app.querySelector(".home-head") && h("div", { id: "rays", "aria-hidden": "true" });
   const arena = app.querySelector(".arena")?.getBoundingClientRect();
-  rays.style.setProperty("--cx", `${W / 2}px`);
-  rays.style.setProperty("--cy", `${arena ? arena.bottom + scrollY : 600}px`);
+  rays?.style.setProperty("--cx", `${W / 2}px`);
+  rays?.style.setProperty("--cy", `${arena ? arena.bottom + scrollY : 600}px`);
   const sky = h("div", { id: "art", "aria-hidden": "true" }, spots, h("i", { class: "shoot" }), svg);
   sky.style.setProperty("--l", `${col.l}px`);
   sky.style.setProperty("--r", `${col.r}px`);
   sky.style.setProperty("width", `${W}px`);
   sky.style.setProperty("height", `${H}px`);
-  rays.style.setProperty("height", `${H}px`);
-  document.body.prepend(rays, sky);
+  rays?.style.setProperty("height", `${H}px`);
+  document.body.prepend(...[rays, sky].filter(Boolean));
   placePlanet(H);
 }
 
@@ -427,8 +425,8 @@ function predictions(rows, program) {
           h("span", { class: "who" },
             h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
             h("span", { class: "who-text" }, h("strong", {}, p.name),
-              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/term`,
-                x.form.key === "none" ? "" : ` · ${x.form.icon} ${x.form.label}`))),
+              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/term`, // pilen gäller bara takten, så formen står utan sin egen pil
+                x.form.key === "none" ? "" : ` · ${x.form.label}`))),
           h("span", { class: "hp" },
             h("b", {}, "≈ ", counter(Math.round(x.endOfTerm))), h("small", {}, " hp"),
             h("small", { class: `finish${x.late ? " late" : ""}` },
@@ -529,7 +527,7 @@ function board(rows) {
           // Jämförs med hur mycket man borde ha enligt planen just nu, inte med examens 300 hp.
           // Noll hp betyder nästan alltid att intygen inte är inlästa än, inte att personen inte har klarat något.
           pr.earned ? h("span", { class: "hp", title: `${fmt(pr.expected)} hp by now according to plan` },
-            h("b", {}, counter(pr.earned)), h("small", {}, ` / ${fmt(pr.expected)} hp`))
+            h("b", {}, counter(pr.earned)), h("small", {}, " hp")) // planen står i tabellhuvudet
             : h("span", { class: "hp none" }, "No results yet")));
         li.style.setProperty("--i", i); // CSP:n tillåter inte style-attribut, men väl att sätta stilen från skriptet
         return li;
@@ -780,7 +778,7 @@ function statCourse(c) {
   return h("details", { class: "stat-course" },
     h("summary", {}, h("span", { class: "name" }, c.name, h("small", {}, `${c.code} · term ${M.firstTerm(c)}`)),
       h("span", {}, h("b", {}, pct(1 - failed / n)), " pass")),
-    c.exams.map((m) => h("div", { class: "module" }, h("h3", {}, m.name, " ", h("small", {}, m.code)),
+    c.exams.map((m) => h("div", { class: "module" }, h("h2", {}, m.name, " ", h("small", {}, m.code)),
       h("ul", {}, m.sittings.map((s) => h("li", { class: "sitting" }, h("time", {}, s.date),
         h("div", { class: "stat" }, distribution(s), h("small", {}, `${pct(M.passRate(s))} of ${M.gradeCount(s)} passed`))))))),
     h("p", {}, h("a", { href: `https://studieinfo.liu.se/kurs/${c.code}` }, "Syllabus on Studieinfo")));
