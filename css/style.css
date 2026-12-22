@@ -210,7 +210,11 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .stage { --haze-a: 46%; --limb-a: 22%; }
 [data-theme=light] .stage { --haze-a: 42%; --limb-a: 18%; --in: 240px; --mid: 48px; }
 @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .stage { --haze-a: 42%; --limb-a: 18%; --in: 240px; --mid: 48px; } }
-.horizon-cue { position: absolute; top: calc(var(--lift) + 32 * var(--u)); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: calc(28 * var(--u));
+/* Raden står en bit ner på himlakroppen, fri från den lysande kanten: horisonten böjer sig nedåt åt sidorna, så fyran och
+   sexan hamnar annars tätt mot den. Layouten är lika i båda lägena, men gråtonerna tar färg av underlaget: varmt bruna
+   på solen och blå på planeten. */
+.horizon-cue { --muted: light-dark(#7a5228, #a9b6dc); --line: light-dark(rgb(122 82 40 / .35), rgb(150 170 235 / .4));
+  position: absolute; top: calc(var(--lift) + 56px); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: calc(28 * var(--u));
   white-space: nowrap; transition: opacity .3s var(--ease); }
 .horizon-cue .more { display: flex; flex-direction: column; align-items: center; gap: 8px; font: 500 .8rem/1 var(--text); color: var(--muted); }
 .horizon-cue .more::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
@@ -220,17 +224,8 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 .ground li > span:last-child { display: flex; flex-direction: column; gap: 4px; }
 .ground strong { font: 600 .95rem/1.1 var(--display); color: var(--text); }
 .ground small { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rank-chip { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, transparent);
+.rank-chip { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
   font: 600 .85rem/1 var(--display); color: var(--muted); }
-/* På solen i ljust läge är kanten ett smalt orange band (--mid ovan), och raden står en bit längre ned på den blekare
-   guldytan innanför, där mörk text går att läsa. Gråtonerna blir varmt bruna så att de hör till solen, och rundlarna
-   blir bara en tunn ring utan egen yta. */
-[data-theme=light] .horizon-cue { --muted: #7a5228; --line: rgb(122 82 40 / .35); top: calc(var(--lift) + 56px); }
-[data-theme=light] .rank-chip { background: none; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme=dark]) .horizon-cue { --muted: #7a5228; --line: rgb(122 82 40 / .35); top: calc(var(--lift) + 56px); }
-  :root:not([data-theme=dark]) .rank-chip { background: none; }
-}
 .stage > .below { position: relative; z-index: 2; margin-top: 112px; } /* framför golvet */
 /* Golvet tonar bort en bit under horisonten, så att planeten syns som en bakgrund bakom listans överkant. */
 .globe { -webkit-mask: linear-gradient(#000 calc(var(--lift) + 40px), transparent calc(var(--lift) + 360px)); mask: linear-gradient(#000 calc(var(--lift) + 40px), transparent calc(var(--lift) + 360px)); }
