@@ -94,7 +94,7 @@ function tick(props, partial = false) {
 }
 
 const RESULTS = { pass: "Passed", fail: "Failed", skip: "Skipped" };
-const ORDER = ["U", "3", "4", "5", "G", "VG"];
+const ORDER = ["U", "3", "G", "4", "5", "VG"];
 
 function distribution(sitting) {
   const n = M.gradeCount(sitting);
@@ -134,7 +134,7 @@ function podium(top) {
         h("span", { class: "who-top", "aria-hidden": "true" },
           h("span", { class: "medal" }, String(i + 1)),
           h("strong", {}, p.name),
-          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, ` / ${fmt(pr.expected)} hp`)),
+          h("span", { class: "pts" }, counter(pr.earned), h("small", {}, " hp")), // planen är samma för alla och står under rubriken
           // Chansen att ta examen på fem år, programmets planerade tid. På smala skärmar räcker "on time", annars bryts raden i tre.
           h("small", {}, o ? [pct(o.p), h("span", { class: "odds-long" }, " chance to graduate in 5 years"), h("span", { class: "odds-short" }, " to graduate on time")] : "No odds yet")),
         h("span", { class: "step", "aria-hidden": "true" })))));
@@ -461,9 +461,10 @@ function feedItem({ p, a }) {
     : pass && a.rate < 0.4 ? `Only ${Math.round(a.rate * 100)}% passed it`
     : !pass && a.rate > 0.75 ? `${Math.round(a.rate * 100)}% of everyone passed it` : null;
   return h("li", {},
-    h("span", { class: "feed-meta" }, h("span", {}, day(a.date)), h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Passed") : "U")),
-    h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " passed " : " failed ", a.course.name),
-    note && h("span", { class: "feed-note" }, note));
+    h("span", { class: "feed-date" }, day(a.date)),
+    h("span", { class: "feed-text" }, h("b", {}, p.name.split(" ")[0]), pass ? " passed " : " failed ", a.course.name,
+      note && h("span", { class: "feed-note" }, note)),
+    h("span", { class: pass ? "feed-pass" : "feed-fail" }, pass ? (hp ? `+${fmt(hp)} hp` : "Passed") : "U"));
 }
 
 function standings(rows, program) {
@@ -482,22 +483,22 @@ function standings(rows, program) {
         h("div", { class: "horizon-cue" },
           rows.length > 3 && h("ol", { class: "ground", start: "4" }, rows.slice(3, 6).map(({ p, pr }, i) =>
             h("li", {}, h("span", { class: "rank-chip" }, String(i + 4)),
-              h("span", {}, h("strong", {}, p.name), h("small", {}, pr.earned ? `${fmt(pr.earned)} / ${fmt(pr.expected)} hp` : "No results yet"))))),
+              h("span", {}, h("strong", {}, p.name), h("small", {}, pr.earned ? `${fmt(pr.earned)} hp` : "No results yet"))))),
           h("span", { class: "more" }, "Overview"))),
       h("div", { class: "below" }, overview(rows, program))),
   ];
 }
 
 /**
- * Under planeten: en översikt av hela sidan. Listan står smal till vänster, och till höger gruppens senaste
- * tentaresultat, en fun fact och ett smakprov från prognoserna, med länkar till resten.
+ * Under planeten: en översikt av hela sidan. Listan står smal till vänster. Till höger står en fun fact och ett
+ * smakprov från prognoserna bredvid varandra, och under dem gruppens senaste tentaresultat, med länkar till resten.
  */
 function overview(rows, program) {
   const card = (cls, head, link, ...body) => h("section", { class: `ov-card ${cls}`, "aria-label": head },
     h("div", { class: "ov-head" }, h("h2", {}, head), link), ...body);
   const go = (key, text) => h("button", { type: "button", class: "ov-link", onclick: () => { scrollTo({ top: 0, behavior: "smooth" }); setTab(key); } }, text);
 
-  const events = latest(rows, 6);
+  const events = latest(rows, 4);
   const fun = facts(program, rows.map((r) => r.p))[0];
   const list = rows.map((r) => ({ ...r, x: M.predict(programOf(r.p), r.p) }));
   const first = list.filter((r) => r.x.finishName).sort((a, b) => a.x.finish - b.x.finish || b.x.pace - a.x.pace)[0];
@@ -505,13 +506,13 @@ function overview(rows, program) {
   return h("div", { class: "overview" },
     board(rows),
     h("div", { class: "ov-side" },
-      events.length > 0 && card("ov-feed", "Latest results", h("a", { class: "ov-link", href: "#/tentor" }, "Exam stats"),
-        h("ul", { class: "ov-list" }, events.map(feedItem))),
       fun && card("ov-fact", "Fun fact", go("facts", "All"),
         h("span", { class: "fact-big" }, fun.big), h("strong", {}, fun.title), fun.text && h("p", {}, fun.text)),
       first && card("ov-fact", "Forecast", go("predict", "All"),
         h("span", { class: "fact-big" }, first.x.finishName), h("strong", {}, "First to graduate"),
-        h("p", {}, `${first.p.name} graduates first at the current pace.`))));
+        h("p", {}, `${first.p.name} graduates first at the current pace.`)),
+      events.length > 0 && card("ov-feed", "Latest results", h("a", { class: "ov-link", href: "#/tentor" }, "Exam stats"),
+        h("ul", { class: "ov-list" }, events.map(feedItem)))));
 }
 
 function board(rows) {
@@ -553,9 +554,12 @@ function viewHome() {
   return [
     h("div", { class: "home-head" },
       h("h1", {}, "HP Leaderboard"),
-      h("p", { class: "muted" }, `Term ${now} of 10, ${M.termName(program.startYear, now)}`,
-        rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "people"}` : "",
-        " · ", h("span", { class: "nowrap" }, "Ends in ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} days`))),
+      // Två halvor som var för sig håller ihop, så att raden bryts mellan dem på smala skärmar.
+      h("p", { class: "muted term" },
+        h("span", {}, `Term ${now} of 10, ${M.termName(program.startYear, now)}`,
+          rows.length ? ` · ${rows.length} ${rows.length === 1 ? "person" : "people"}` : ""),
+        h("span", { class: "term-sep" }, " · "),
+        h("span", {}, rows.length ? `Plan ${fmt(rows[0].pr.expected)} hp · ` : "", "Ends in ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} days`))),
       h("div", { class: "controls" }, tabs(),
         canEdit() && h("button", { onclick: () => importDialog() }, "Import certificate"),
         canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "New profile"))),
@@ -564,11 +568,12 @@ function viewHome() {
   ];
 }
 
+/** Låssidan är det första en ny besökare ser: samma scen som startsidan, men pallen är tom tills man låst upp. */
 function viewLocked() {
   const input = h("input", { type: "password", id: "pw", autocomplete: "current-password", required: true });
   const error = h("p", { class: "error", role: "alert" },
     state.badInvite ? "The sign-in link does not work. Ask for a new one or type the password." : "");
-  return h("form", {
+  const form = h("form", {
     class: "lock",
     onsubmit: async (e) => {
       e.preventDefault();
@@ -577,10 +582,22 @@ function viewLocked() {
       else { error.textContent = "Wrong password. Try again."; input.select(); }
     },
   },
-  h("h1", {}, "The profiles are locked"),
-  h("p", {}, "Type the group password. Your browser remembers it for next time."),
-  h("label", { for: "pw" }, "Password"), input, error,
-  h("button", { class: "primary" }, "Unlock"));
+  h("label", { for: "pw" }, "Group password"),
+  h("div", { class: "lock-row" }, input, h("button", { class: "primary" }, "Unlock")),
+  error);
+  return [
+    h("div", { class: "home-head" },
+      h("h1", {}, "HP Leaderboard"),
+      h("p", { class: "muted lock-intro" }, "A group of friends at LiU racing to 300\u00a0hp. Unlock it to see who is in the lead."),
+      form),
+    h("div", { class: "stage locked", "aria-hidden": "true" },
+      h("div", { class: "arena" },
+        h("div", { class: "haze" }),
+        h("ol", { class: "podium" }, [1, 2, 3].map((n) => h("li", { class: `place place-${n}` },
+          h("span", { class: "who-top" }, h("span", { class: "medal" }, String(n))),
+          h("span", { class: "step" })))),
+        h("div", { class: "globe" }))),
+  ];
 }
 
 function viewProfile(id) {
@@ -775,8 +792,11 @@ function statCourse(c) {
   const all = c.exams.flatMap((m) => m.sittings);
   const n = all.reduce((s, x) => s + M.gradeCount(x), 0);
   const failed = all.reduce((s, x) => s + (x.grades.U ?? 0), 0);
+  const total = {}; // alla tillfällen ihop, så att kurserna går att jämföra utan att öppnas
+  for (const s of all) for (const [g, k] of Object.entries(s.grades)) total[g] = (total[g] ?? 0) + k;
   return h("details", { class: "stat-course" },
     h("summary", {}, h("span", { class: "name" }, c.name, h("small", {}, `${c.code} · term ${M.firstTerm(c)}`)),
+      distribution({ grades: total }),
       h("span", {}, h("b", {}, pct(1 - failed / n)), " pass")),
     c.exams.map((m) => h("div", { class: "module" }, h("h2", {}, m.name, " ", h("small", {}, m.code)),
       h("ul", {}, m.sittings.map((s) => h("li", { class: "sitting" }, h("time", {}, s.date),
