@@ -114,8 +114,9 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 
 /* Startsidan: centrerad rubrik med flikar, pallen och hela serien i en tabell som en kurslista. */
 .home-head { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: calc(48 * var(--u)) 0; text-align: center; }
-/* Mjukt ljus ovanifrån över rubriken och pallen. Går över hela bredden och tonar ut i bakgrunden. */
-.home-head::before { content: ""; position: absolute; top: -120px; left: 50%; z-index: -1; width: 100vw; height: 760px; transform: translateX(-50%); pointer-events: none;
+/* Mjukt ljus ovanifrån över rubriken och pallen. Går över hela bredden och tonar ut i bakgrunden. Aldrig högre än fönstret:
+   även osynliga delar räknas in i sidans höjd, och då gick låssidan att scrolla i låga fönster. */
+.home-head::before { content: ""; position: absolute; top: -120px; left: 50%; z-index: -1; width: 100vw; height: min(760px, 100dvh); transform: translateX(-50%); pointer-events: none;
   background: radial-gradient(ellipse 45% 85% at 50% 0%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 80%); }
 .home-head h1 { font-size: clamp(2.25rem, min(7vw, 64 * var(--u)), 4rem); line-height: 1; letter-spacing: -.02em; }
 .home-head > p { margin: 0; }
