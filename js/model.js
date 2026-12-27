@@ -19,12 +19,12 @@ export function dueDate(start, t, period) {
 
 /**
  * Datum då ett moment borde vara klart. Höstens andra period har undervisning före jul och tentor
- * i januari, så labbar och projekt räknas från jul i stället för att vänta på tentorna.
+ * i januari, så labbar, projekt och kontrollskrivningar räknas från jul i stället för att vänta på tentorna.
  */
 export function moduleDue(course, module, start, t) {
   const due = dueDate(start, t, course.terms[t]);
   if (!isAutumn(t) || course.terms[t] < 2) return due;
-  const written = /tentamen|kontrollskrivning/i.test(module.name) || course.exams.some((e) => e.module === module.code);
+  const written = /tentamen/i.test(module.name) || course.exams.some((e) => e.module === module.code);
   return written ? due : iso(yearOf(start, t), "12-22");
 }
 
