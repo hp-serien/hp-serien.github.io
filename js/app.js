@@ -879,16 +879,20 @@ function importDialog(current) {
   });
 }
 
-/** Markerar ordinarie tentor som inte klarades som kuggade, för alla på en gång. Skippade ändrar man sedan för hand. */
+/** Markerar alla tentatillfällen före den klarade tentan som kuggade, för alla på en gång. Skippade ändrar man sedan för hand. */
 function missedDialog() {
-  const people = state.profiles.map((p) => ({ p, ...M.missedOrdinary(programOf(p), p) }));
+  const people = state.profiles.map((p) => ({ p, ...M.missedSittings(programOf(p), p) }));
   const count = people.reduce((s, x) => s + x.missed.length, 0);
-  const names = (list) => h("ul", {}, list.map((x) => h("li", {}, `${x.course.name}, ${x.date}`)));
+  const names = (list) => {
+    const byCourse = new Map();
+    for (const x of list) byCourse.set(x.course.name, [...(byCourse.get(x.course.name) ?? []), x.date]);
+    return h("ul", {}, [...byCourse].map(([name, dates]) => h("li", {}, `${name}: ${dates.join(", ")}`)));
+  };
   const unknown = people.filter((x) => x.unknown.length);
   showDialog("Fill in failed exams", [
     h("p", { class: "muted" }, count
-      ? "These people have no result on the regular exam date. They will be marked as failed. Change the ones that were skipped on each profile afterwards."
-      : "Every regular exam already has a result."),
+      ? "These sittings have no result, counted from the regular exam until it was passed or until today. They will be marked as failed. Change the ones that were skipped on each profile afterwards."
+      : "Every sitting already has a result."),
     people.filter((x) => x.missed.length).map((x) => [h("h3", {}, `${x.p.name} (${x.missed.length})`), names(x.missed)]),
     unknown.length > 0 && [
       h("p", { class: "muted" }, "Left alone, since the exam is ticked as passed without a date:"),

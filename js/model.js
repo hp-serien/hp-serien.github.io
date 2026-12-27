@@ -140,27 +140,39 @@ export function ordinarySitting(course, exam, start, t) {
 }
 
 /**
- * Ordinarie tentor som profilen varken klarade eller har något resultat på.
+ * Tentatillfällen utan resultat från kursens ordinarie tenta fram till att den klarades, eller till i dag.
  * Är momentet klart utan att någon klarad tenta finns vet vi inte när den skrevs, så de hamnar i unknown.
  */
-export function missedOrdinary(program, profile, date = today()) {
+export function missedSittings(program, profile, date = today()) {
   const out = { missed: [], unknown: [] };
   if (!Object.keys(profile.done).length && !Object.keys(profile.parts ?? {}).length && !Object.keys(profile.attempts).length) return out;
+  const on = (c, exams, result) => Object.entries(profile.attempts)
+    .filter(([k, a]) => (!result || a.result === result) && exams.some((e) => k.startsWith(`${c.code}|${e.code}|`)))
+    .map(([k]) => k.split("|")[2]);
   for (const c of plannedCourses(program, profile)) {
     if (c.vof === "F") continue;
     const covered = coveredModules(c, profile);
-    for (const exam of c.exams) {
-      if (!exam.module) continue;
-      const s = ordinarySitting(c, exam, program.startYear, termFor(c, profile));
-      if (!s || s.date > date || attemptKey(c.code, exam.code, s.date) in profile.attempts) continue;
-      // Tentor som ger samma moment, även ett moment som ersätter det.
-      const gives = c.modules.filter((m) => m.code === exam.module || m.replaces?.includes(exam.module)).map((m) => m.code);
-      const passes = c.exams.filter((e) => gives.includes(e.module)).flatMap((e) =>
-        Object.entries(profile.attempts).filter(([k, a]) => a.result === "pass" && k.startsWith(`${c.code}|${e.code}|`)).map(([k]) => k.split("|")[2]));
-      if (passes.some((d) => d <= s.date)) continue;
-      (covered.has(exam.module) && !passes.length ? out.unknown : out.missed).push({ course: c, exam, date: s.date });
+    for (const module of c.modules) {
+      // Samma moment kan ha både en digital och en skriftlig tenta. De räknas som en, så att samma dag bara tas en gång.
+      const exams = c.exams.filter((e) => e.module === module.code);
+      const first = exams.map((e) => ordinarySitting(c, e, program.startYear, termFor(c, profile))?.date).filter(Boolean).sort()[0];
+      if (!first || first > date) continue;
+      const gives = c.modules.filter((m) => m === module || m.replaces?.includes(module.code)).map((m) => m.code);
+      const passed = on(c, c.exams.filter((e) => gives.includes(e.module)), "pass").sort()[0];
+      if (covered.has(module.code) && !passed) { out.unknown.push({ course: c, exam: exams[0], date: first }); continue; }
+      // Vissa tentor går på flera dagar i samma vecka. Man skriver bara en av dem, så de räknas som ett tillfälle.
+      const taken = [...on(c, exams), ...(passed ? [passed] : [])];
+      const sameRound = (d) => taken.some((x) => Math.abs(new Date(x) - new Date(d)) < 7 * 864e5);
+      for (const exam of exams) {
+        for (const s of exam.sittings) {
+          if (s.date < first || s.date > date || (passed && s.date >= passed) || sameRound(s.date)) continue;
+          taken.push(s.date);
+          out.missed.push({ course: c, exam, date: s.date });
+        }
+      }
     }
   }
+  out.missed.sort((a, b) => a.course.name.localeCompare(b.course.name, "sv") || a.date.localeCompare(b.date));
   return out;
 }
 
