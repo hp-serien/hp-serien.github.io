@@ -425,7 +425,7 @@ function predictions(rows, program) {
           h("span", { class: "who" },
             h("span", { class: "avatar", "aria-hidden": "true" }, initials(p.name)),
             h("span", { class: "who-text" }, h("strong", {}, p.name),
-              h("small", {}, `${ARROWS[x.trend]} ${fmt(Math.round(x.pace))} hp/term`, // pilen gäller bara takten, så formen står utan sin egen pil
+              h("small", {}, `${ARROWS[x.trend]} forecast ${fmt(Math.round(x.pace))}\u00a0hp/term`, // pilen gäller bara takten, så formen står utan sin egen pil
                 x.form.key === "none" ? "" : ` · ${x.form.label}`))),
           h("span", { class: "hp" },
             h("b", {}, "≈ ", counter(Math.round(x.endOfTerm))), h("small", {}, " hp"),

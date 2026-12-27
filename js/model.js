@@ -253,7 +253,10 @@ export function predict(program, profile, date = today()) {
   const overall = done ? before / done : 30;
   const recent = done >= 2 ? (before - series[done - 2]) / 2 : overall;
   const f = form(attempts(program, profile));
-  const pace = Math.min(40, Math.max(0, (0.6 * recent + 0.4 * overall) * (PACE[f.key] ?? 1)));
+  const base = 0.6 * recent + 0.4 * overall;
+  // Bra form ger inga extra poäng: bonusen lyfter högst till planens 30 hp, men den som redan tar mer behåller sin takt.
+  const cap = Math.min(40, Math.max(30, base));
+  const pace = Math.min(cap, Math.max(0, base * (PACE[f.key] ?? 1)));
   const endOfTerm = Math.min(total, Math.max(earned, before + pace));
   const left = total - endOfTerm;
   const finish = left <= 0 ? now : pace > 0 ? now + Math.ceil(left / pace) : null;
