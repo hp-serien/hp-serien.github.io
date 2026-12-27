@@ -561,6 +561,7 @@ function viewHome() {
         h("span", { class: "term-sep" }, " · "),
         h("span", {}, rows.length ? `Plan ${fmt(rows[0].pr.expected)} hp · ` : "", "Ends in ", h("span", { class: "countdown" }, `${Math.max(0, Math.ceil((new Date(M.dueDate(program.startYear, now, 2)) - new Date(M.today())) / 864e5))} days`))),
       h("div", { class: "controls" }, tabs(),
+        canEdit() && rows.length > 0 && h("button", { onclick: missedDialog }, "Fill in failed exams"),
         canEdit() && h("button", { onclick: () => importDialog() }, "Import certificate"),
         canEdit() && h("button", { class: "primary", onclick: newProfileDialog }, "New profile"))),
     !state.file && h("p", { class: "note" }, "Nothing is published yet."),
@@ -826,6 +827,7 @@ function showDialog(title, body, submitText, onSubmit, extra) {
   }, h("h2", {}, title), [body].flat().filter(Boolean), error,
   h("div", { class: "actions" }, extra, h("button", { type: "button", onclick: () => dialog.close() }, "Cancel"), submit)));
   dialog.showModal();
+  dialog.scrollTop = 0; // fokus hamnar på första knappen, som i en lång dialog ligger längst ner
 }
 
 const field = (label, input, hint) => h("label", { class: "field" }, label, input, hint && h("small", {}, hint));
@@ -874,6 +876,29 @@ function importDialog(current) {
     changed();
     location.hash = `#/p/${p.id}`;
     setTimeout(() => importReport(p, report)); // dialogen stängs först när den här funktionen är klar
+  });
+}
+
+/** Markerar ordinarie tentor som inte klarades som kuggade, för alla på en gång. Skippade ändrar man sedan för hand. */
+function missedDialog() {
+  const people = state.profiles.map((p) => ({ p, ...M.missedOrdinary(programOf(p), p) }));
+  const count = people.reduce((s, x) => s + x.missed.length, 0);
+  const names = (list) => h("ul", {}, list.map((x) => h("li", {}, `${x.course.name}, ${x.date}`)));
+  const unknown = people.filter((x) => x.unknown.length);
+  showDialog("Fill in failed exams", [
+    h("p", { class: "muted" }, count
+      ? "These people have no result on the regular exam date. They will be marked as failed. Change the ones that were skipped on each profile afterwards."
+      : "Every regular exam already has a result."),
+    people.filter((x) => x.missed.length).map((x) => [h("h3", {}, `${x.p.name} (${x.missed.length})`), names(x.missed)]),
+    unknown.length > 0 && [
+      h("p", { class: "muted" }, "Left alone, since the exam is ticked as passed without a date:"),
+      unknown.map((x) => [h("h3", {}, x.p.name), names(x.unknown)])],
+  ], count ? `Mark ${count} as failed` : "Done", () => {
+    if (!count) return;
+    for (const { p, missed } of people) {
+      for (const { course, exam, date } of missed) M.setAttempt(course, p, exam, date, { result: "fail" });
+    }
+    changed();
   });
 }
 

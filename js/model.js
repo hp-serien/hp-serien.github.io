@@ -130,6 +130,40 @@ export function attemptScore(a) {
   return -Math.max(0.15, p);
 }
 
+/** Kursens ordinarie tillfälle för en tenta: det första i den period då kursen läses. Null om det inte finns statistik. */
+export function ordinarySitting(course, exam, start, t) {
+  const due = dueDate(start, t, course.terms[t]);
+  const y = yearOf(start, t);
+  const from = isAutumn(t) ? iso(y, course.terms[t] < 2 ? "09-10" : "11-06") : iso(y, course.terms[t] < 2 ? "01-21" : "04-06");
+  return exam.sittings.filter((s) => s.date >= from && s.date <= due)
+    .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
+
+/**
+ * Ordinarie tentor som profilen varken klarade eller har något resultat på.
+ * Är momentet klart utan att någon klarad tenta finns vet vi inte när den skrevs, så de hamnar i unknown.
+ */
+export function missedOrdinary(program, profile, date = today()) {
+  const out = { missed: [], unknown: [] };
+  if (!Object.keys(profile.done).length && !Object.keys(profile.parts ?? {}).length && !Object.keys(profile.attempts).length) return out;
+  for (const c of plannedCourses(program, profile)) {
+    if (c.vof === "F") continue;
+    const covered = coveredModules(c, profile);
+    for (const exam of c.exams) {
+      if (!exam.module) continue;
+      const s = ordinarySitting(c, exam, program.startYear, termFor(c, profile));
+      if (!s || s.date > date || attemptKey(c.code, exam.code, s.date) in profile.attempts) continue;
+      // Tentor som ger samma moment, även ett moment som ersätter det.
+      const gives = c.modules.filter((m) => m.code === exam.module || m.replaces?.includes(exam.module)).map((m) => m.code);
+      const passes = c.exams.filter((e) => gives.includes(e.module)).flatMap((e) =>
+        Object.entries(profile.attempts).filter(([k, a]) => a.result === "pass" && k.startsWith(`${c.code}|${e.code}|`)).map(([k]) => k.split("|")[2]));
+      if (passes.some((d) => d <= s.date)) continue;
+      (covered.has(exam.module) && !passes.length ? out.unknown : out.missed).push({ course: c, exam, date: s.date });
+    }
+  }
+  return out;
+}
+
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 export const FORMS = {
