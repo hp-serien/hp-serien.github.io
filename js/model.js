@@ -17,6 +17,17 @@ export function dueDate(start, t, period) {
   return period < 2 ? iso(y, "04-05") : iso(y, "06-15");
 }
 
+/**
+ * Datum då ett moment borde vara klart. Höstens andra period har undervisning före jul och tentor
+ * i januari, så labbar och projekt räknas från jul i stället för att vänta på tentorna.
+ */
+export function moduleDue(course, module, start, t) {
+  const due = dueDate(start, t, course.terms[t]);
+  if (!isAutumn(t) || course.terms[t] < 2) return due;
+  const written = /tentamen|kontrollskrivning/i.test(module.name) || course.exams.some((e) => e.module === module.code);
+  return written ? due : iso(yearOf(start, t), "12-22");
+}
+
 export function currentTerm(start, date = today()) {
   for (let t = 1; t <= 10; t++) if (date <= dueDate(start, t, 2)) return t;
   return 10;
@@ -161,6 +172,7 @@ export function progress(program, profile, date = today()) {
   for (const c of fixed) {
     const t = firstTerm(c);
     if (dueDate(start, t, c.terms[t]) < date) expected += c.hp;
+    else for (const m of requiredModules(c)) if (moduleDue(c, m, start, t) < date) expected += m.hp;
   }
   // Termin 7–9 består mest av valbara kurser, så där räknas 30 hp per avslutad termin.
   for (const t of [7, 8, 9]) {
