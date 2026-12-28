@@ -366,14 +366,15 @@ function placePlanet(pageHeight) {
 }
 // Klassen byts bara när läget faktiskt ändras, så att scrollen inte räknar om stilen i onödan.
 // Scrollar man snabbt är man framme vid listan innan den hunnit tona in, och ser en tom yta. Därför följer övergångarnas
-// takt scrollhastigheten: vanlig scroll ger den lugna takten, och ju snabbare man scrollar desto fortare går de (högst
-// MAX_PACE gånger). Takten ändras mitt i övergången, så att inget hoppar, och sänks aldrig: scrollen stannar ju när man är framme.
+// takt scrollhastigheten: lugn scroll ger MIN_PACE, och ju snabbare man scrollar desto fortare går de (högst
+// MAX_PACE). Takten 1 är tiderna i CSS. Takten ändras mitt i övergången, så att inget hoppar, och sänks aldrig: scrollen stannar ju när man är framme.
 const SPEED_WINDOW = 100; // ms som hastigheten mäts över, så att ett ensamt hack från mushjulet inte räknas som snabbt
-const CALM_SPEED = 2; // px per ms: upp till hit går övergångarna i sin vanliga takt
+const CALM_SPEED = 1; // px per ms: upp till hit går övergångarna i MIN_PACE
 const FULL_SPEED = 5; // px per ms: härifrån går de i MAX_PACE
+const MIN_PACE = 0.65;
 const MAX_PACE = 1.8;
 let trail = []; // [tid, scrollläge] under det senaste fönstret
-let pace = 1;
+let pace = 0;
 addEventListener("scroll", () => {
   const stage = app.querySelector(".stage");
   if (!stage) return;
@@ -382,13 +383,14 @@ addEventListener("scroll", () => {
   if (sunk !== stage.classList.contains("sunk")) {
     stage.classList.toggle("sunk", sunk);
     trail = [[now, sunk ? 0 : scrollY]];
-    pace = 1;
+    pace = 0; // så att första scrollhändelsen alltid sätter takten
   }
   if (!sunk) return;
   trail = trail.filter(([t]) => now - t <= SPEED_WINDOW);
   trail.push([now, scrollY]);
   const speed = (scrollY - trail[0][1]) / SPEED_WINDOW; // px per ms
-  const wanted = Math.min(MAX_PACE, 1 + (MAX_PACE - 1) * (speed - CALM_SPEED) / (FULL_SPEED - CALM_SPEED));
+  const t = Math.min(1, Math.max(0, (speed - CALM_SPEED) / (FULL_SPEED - CALM_SPEED)));
+  const wanted = MIN_PACE + (MAX_PACE - MIN_PACE) * t;
   if (wanted <= pace) return;
   pace = wanted;
   for (const el of stage.querySelectorAll(":scope > .below, .cover")) {
