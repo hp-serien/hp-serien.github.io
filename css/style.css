@@ -249,14 +249,17 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .stage:not(.still) .globe.cover { display: block; }
   .stage:not(.still) .horizon-cue { display: flex; }
-  /* När man börjar scrolla (klassen sunk, se js/app.js) rullar täcket undan: det glider ned och tonar bort, diset dämpas
+  /* När man börjar scrolla (klassen sunk, se js/app.js) tonar täcket bort medan raden på det glider ned, diset dämpas
      lite och listan lyfts fram ur planeten. Tillbaka högst upp går allt tillbaka. Övergångar med egen tid, inte kopplade
      till scrollpositionen, eftersom mushjulet flyttar sidan i hopp och en exakt koppling hoppade lika ryckigt.
      Bara translate och opacity, som grafikkortet sköter utan att måla om. */
-  .stage:not(.still) .cover { transition: translate .9s var(--ease), opacity .4s linear .1s; }
+  /* Själva täcket flyttas inte: när det gled syntes dess kant som en andra horisont under den riktiga tills det tonat bort. */
+  .stage:not(.still) .cover { transition: opacity .4s linear .1s; }
+  .stage:not(.still) .horizon-cue { transition: translate .9s var(--ease); }
   .stage:not(.still) .haze { transition: opacity .9s var(--ease); }
   .stage:not(.still) > .below { opacity: 0; translate: 0 48px; transition: translate .6s var(--ease), opacity .25s linear; }
-  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .cover { translate: 0 56px; opacity: 0; transition: translate .9s var(--ease), opacity .6s linear; }
+  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .cover { opacity: 0; transition: opacity .6s linear; }
+  :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .horizon-cue { translate: -50% 56px; }
   :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) .haze { opacity: .7; }
   :is(.stage.sunk, .stage:has(.below :focus-visible)):not(.still) > .below { opacity: 1; translate: 0 0;
     transition: translate 1s var(--ease) .12s, opacity .5s linear .12s; }
@@ -265,7 +268,9 @@ footer:not(:has(button:not([hidden]))) { display: none; }
   /* Stegen stiger upp bakom horisonten i stället för att avtäckas, eftersom täcket döljer dem tills de är framme. */
   .animate .stage:not(.still) .step { animation-name: surface; }
 }
-.cover, .stage > .below { will-change: translate, opacity; }
+.cover { will-change: opacity; }
+.horizon-cue { will-change: translate; }
+.stage > .below { will-change: translate, opacity; }
 
 /* Ett tentaresultat i översikten. */
 .feed-date { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }

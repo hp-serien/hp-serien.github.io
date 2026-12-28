@@ -393,8 +393,8 @@ addEventListener("scroll", () => {
   const wanted = MIN_PACE + (MAX_PACE - MIN_PACE) * t;
   if (wanted <= pace) return;
   pace = wanted;
-  for (const el of stage.querySelectorAll(":scope > .below, .cover")) {
-    for (const a of el.getAnimations()) a.updatePlaybackRate(pace);
+  for (const el of stage.querySelectorAll(":scope > .below, .cover, .horizon-cue")) {
+    for (const a of el.getAnimations()) if (a instanceof CSSTransition) a.updatePlaybackRate(pace); // inte öppningsanimationen
   }
 }, { passive: true });
 
