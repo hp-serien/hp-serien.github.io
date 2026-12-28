@@ -372,6 +372,9 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 /* Stjärnfall: en kort ljusstrimma som drar förbi uppe till höger ungefär var 25:e sekund. */
 #art .shoot { position: absolute; top: 140px; right: 2%; width: 160px; height: 1px; opacity: 0;
   background: linear-gradient(90deg, var(--liu), transparent); transform: rotate(-24deg); animation: shoot 26s ease-in 6s infinite; }
+/* Himlen vilar medan sidan öppnas och scrollas, se restSky() i js/app.js. Pausad och inte avstängd, så att inget hoppar
+   när den vaknar. Stjärnfallet får gå klart, annars kunde strimman frysa mitt på himlen. */
+:root:not(.sky-awake) #art :is(.twinkle, .glow) { animation-play-state: paused; }
 @keyframes shoot {
   0%, 94% { opacity: 0; translate: 0 0; }
   95% { opacity: 1; }

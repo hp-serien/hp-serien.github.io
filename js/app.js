@@ -331,6 +331,19 @@ function paintSky() {
 }
 
 /**
+ * Himlen står still medan sidan öppnas och scrollas, och börjar röra sig först efter två lugna sekunder (klassen
+ * sky-awake, se CSS). Annars ritar grafikkortet himlen samtidigt som öppningen och planeten, och då hackar den första
+ * scrollen efter en omladdning. Rörelsen är så långsam att pausen inte syns.
+ */
+let skyTimer;
+function restSky() {
+  document.documentElement.classList.remove("sky-awake");
+  clearTimeout(skyTimer);
+  skyTimer = setTimeout(() => document.documentElement.classList.add("sky-awake"), 2000);
+}
+addEventListener("scroll", restSky, { passive: true });
+
+/**
  * Planeten under pallen täcker listan när sidan öppnas. När man börjar scrolla rullar täcket undan och listan lyfts
  * fram (klassen sunk, övergångarna står i CSS), medan golvet ligger kvar under pallen. Här placeras täcket på
  * horisonten. Om sidan knappt går att scrolla, så att täckets nederkant skulle synas, används inget täcke.
@@ -1163,6 +1176,7 @@ function render() {
   shown = where;
   placeIndicator();
   fitNames();
+  restSky();
   paintSky();
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === (route === "tentor" ? "tentor" : "home")) a.setAttribute("aria-current", "page");
