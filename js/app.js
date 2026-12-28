@@ -279,15 +279,23 @@ function paintSky() {
   defs.append(halo);
   svg.append(defs);
 
-  for (const s of stars) {
+  // Stjärnorna blinkar i tre grupper med var sin takt, inte en och en: varje animation blir ett eget lager på
+  // grafikkortet, och med ett hundratal lager blev scrollen seg i mörkt läge.
+  const groups = [[6, -2], [8.5, -7], [11, -4]].map(([t, d]) => {
+    const g = el("g", { class: "twinkle" });
+    g.style.setProperty("--t", `${t}s`);
+    g.style.setProperty("--d", `${d}s`);
+    return g;
+  });
+  stars.forEach((s, i) => {
+    const group = groups[i % groups.length];
     const bright = s.r > 1.5;
-    if (bright) svg.append(el("circle", { cx: s.x, cy: s.y, r: s.r * 7, fill: "url(#halo)", class: "halo" }));
-    const kind = bright ? "star bright" : rnd() < 0.1 ? "star blue" : rnd() < 0.35 ? "star twinkle" : "star";
-    const c = el("circle", { cx: s.x, cy: s.y, r: s.r, class: kind });
-    c.style.setProperty("--t", `${5 + rnd() * 8}s`);
-    c.style.setProperty("--d", `${-rnd() * 13}s`);
-    svg.append(c);
-  }
+    if (bright) group.append(el("circle", { cx: s.x, cy: s.y, r: s.r * 7, fill: "url(#halo)" }));
+    const kind = bright ? "star bright" : rnd() < 0.1 ? "star blue" : "star";
+    const twinkles = kind === "star blue" || (!bright && rnd() < 0.35);
+    (twinkles ? group : svg).append(el("circle", { cx: s.x, cy: s.y, r: s.r, class: kind }));
+  });
+  svg.append(...groups);
 
   // Norrskensfläckar: några små, utdragna ljusblå sken ute vid kanterna som andas långsamt, var och en i sin takt.
   const glows = [];

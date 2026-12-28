@@ -318,10 +318,9 @@ footer:not(:has(button:not([hidden]))) { display: none; }
 #art .star { fill: color-mix(in srgb, var(--ink) 40%, transparent); }
 #art .bright { fill: var(--ink); }
 #art .blue { fill: var(--liu); }
-#art .twinkle, #art .blue { animation: twinkle var(--t) ease-in-out var(--d) infinite alternate; }
+#art .twinkle { animation: twinkle var(--t) ease-in-out var(--d) infinite alternate; }
 #art .halo-in { stop-color: color-mix(in srgb, var(--liu) 35%, transparent); }
 #art .halo-out { stop-color: transparent; }
-#art .halo { animation: twinkle 9s ease-in-out infinite alternate; }
 /* I ljust läge är det dag: inga stjärnor, i stället svaga guldiga solstrålar som fläktar ut från solen bakom pallen.
    Stjärnor på ljus bakgrund blev ett mönster ovanpå sidan i stället för en del av scenen. */
 #rays { display: none; }
