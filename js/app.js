@@ -365,7 +365,36 @@ function placePlanet(pageHeight) {
   stage.classList.toggle("sunk", scrollY > 4);
 }
 // Klassen byts bara när läget faktiskt ändras, så att scrollen inte räknar om stilen i onödan.
-addEventListener("scroll", () => app.querySelector(".stage")?.classList.toggle("sunk", scrollY > 4), { passive: true });
+// Scrollar man snabbt är man framme vid listan innan den hunnit tona in, och ser en tom yta. Därför följer övergångarnas
+// takt scrollhastigheten: vanlig scroll ger den lugna takten, och ju snabbare man scrollar desto fortare går de (högst
+// MAX_PACE gånger). Takten ändras mitt i övergången, så att inget hoppar, och sänks aldrig: scrollen stannar ju när man är framme.
+const SPEED_WINDOW = 100; // ms som hastigheten mäts över, så att ett ensamt hack från mushjulet inte räknas som snabbt
+const CALM_SPEED = 2; // px per ms: upp till hit går övergångarna i sin vanliga takt
+const FULL_SPEED = 5; // px per ms: härifrån går de i MAX_PACE
+const MAX_PACE = 1.8;
+let trail = []; // [tid, scrollläge] under det senaste fönstret
+let pace = 1;
+addEventListener("scroll", () => {
+  const stage = app.querySelector(".stage");
+  if (!stage) return;
+  const now = performance.now();
+  const sunk = scrollY > 4;
+  if (sunk !== stage.classList.contains("sunk")) {
+    stage.classList.toggle("sunk", sunk);
+    trail = [[now, sunk ? 0 : scrollY]];
+    pace = 1;
+  }
+  if (!sunk) return;
+  trail = trail.filter(([t]) => now - t <= SPEED_WINDOW);
+  trail.push([now, scrollY]);
+  const speed = (scrollY - trail[0][1]) / SPEED_WINDOW; // px per ms
+  const wanted = Math.min(MAX_PACE, 1 + (MAX_PACE - 1) * (speed - CALM_SPEED) / (FULL_SPEED - CALM_SPEED));
+  if (wanted <= pace) return;
+  pace = wanted;
+  for (const el of stage.querySelectorAll(":scope > .below, .cover")) {
+    for (const a of el.getAnimations()) a.updatePlaybackRate(pace);
+  }
+}, { passive: true });
 
 /**
  * Namnen på pallen ska helst stå på en rad. Ett namn som är lite för långt krymper tills det får plats,
